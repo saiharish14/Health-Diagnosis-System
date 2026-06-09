@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment Summary - Health Diagnosis System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="payment-page">
+
+  <header>
+    <h1>Payment Summary</h1>
+    <p>Review your appointment details and complete the OP fee payment</p>
+  </header>
+
+  <main class="payment-main">
+    <section class="payment-summary-card" aria-labelledby="paymentSummaryTitle">
+      <div class="summary-card-header">
+        <div>
+          <h2 id="paymentSummaryTitle">Appointment & Payment Details</h2>
+          <p>Confirm these details before marking the payment as complete</p>
+        </div>
+        <span class="summary-status">OP Payment</span>
+      </div>
+
+      <div class="payment-summary-grid">
+        <div>
+          <span>Patient ID</span>
+          <strong id="patientId">-</strong>
+        </div>
+        <div>
+          <span>Patient Name</span>
+          <strong id="patientName">-</strong>
+        </div>
+        <div>
+          <span>Hospital Name</span>
+          <strong id="hospitalName">-</strong>
+        </div>
+        <div>
+          <span>Hospital Location</span>
+          <strong id="hospitalLocation">-</strong>
+        </div>
+        <div>
+          <span>Department</span>
+          <strong id="department">-</strong>
+        </div>
+        <div>
+          <span>Recommended Doctor</span>
+          <strong id="doctor">-</strong>
+        </div>
+        <div>
+          <span>Appointment Date</span>
+          <strong id="appointmentDate">-</strong>
+        </div>
+        <div>
+          <span>Appointment Time</span>
+          <strong id="appointmentTime">-</strong>
+        </div>
+        <div>
+          <span>OP Fee</span>
+          <strong id="opFee">Rs. 0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="payment-content-grid">
+      <div class="qr-payment-section">
+        <div class="section-title-row">
+          <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+          <h2>Hospital UPI Payment</h2>
+        </div>
+        <div class="qr-frame">
+          <img id="hospitalQrImage" src="images/gpay-qr-code.jpeg" alt="Hospital UPI QR code for OP fee payment">
+        </div>
+        <div class="amount-payable">
+          <span>Amount Payable</span>
+          <strong id="amountPayable">Rs. 0</strong>
+        </div>
+        <button type="button" id="simulateScanBtn" class="simulate-scan-btn">
+          <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+          Simulate Mobile Scan
+        </button>
+        <div class="payment-instructions">
+          <p><strong>Step 1:</strong> Scan the QR code using any UPI application.</p>
+          <p><strong>Step 2:</strong> After payment, enter the 6-digit verification code shown on your mobile.</p>
+        </div>
+      </div>
+
+      <div class="payment-status-section">
+        <div class="section-title-row">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <h2>Payment Status</h2>
+        </div>
+        <div id="paymentStatus" class="payment-status-badge awaiting">Awaiting Payment</div>
+        <p id="paymentMessage" class="payment-message">
+          Simulate scanning the hospital QR, then enter the mobile verification code below.
+        </p>
+        <div class="verification-input-group">
+          <label for="verificationCodeInput">Payment Verification Code</label>
+          <input
+            type="text"
+            id="verificationCodeInput"
+            inputmode="numeric"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            placeholder="Enter 6-digit code"
+            autocomplete="one-time-code"
+            required
+          >
+          <p class="validation-message" id="verificationCodeError"></p>
+        </div>
+        <div id="transactionPanel" class="transaction-panel" hidden>
+          <span>Transaction ID</span>
+          <strong id="transactionId">-</strong>
+        </div>
+        <div class="payment-progress-section" aria-labelledby="paymentProgressTitle">
+          <h3 id="paymentProgressTitle">Payment Progress</h3>
+          <ul class="payment-progress-list">
+            <li id="progressRegistered" class="complete"><i class="fa-solid fa-check" aria-hidden="true"></i> Appointment Registered</li>
+            <li id="progressInitiated"><i class="fa-solid fa-check" aria-hidden="true"></i> QR Payment Initiated</li>
+            <li id="progressConfirmed"><i class="fa-solid fa-check" aria-hidden="true"></i> Verification Code Confirmed</li>
+            <li id="progressSuccessful"><i class="fa-solid fa-check" aria-hidden="true"></i> Payment Successful</li>
+          </ul>
+        </div>
+        <div class="payment-actions">
+          <button type="button" id="verifyPaymentBtn" class="paid-btn">
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+            Verify Payment
+          </button>
+          <button type="button" id="cancelBtn" class="cancel-payment-btn">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            Cancel Payment
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="op_registration.html" class="back-btn">Back to OP Registration</a>
+    <p>(c) 2025 Health Diagnosis System</p>
+  </footer>
+
+  <div id="mobilePaymentModal" class="payment-modal-overlay" hidden>
+    <div class="payment-modal" role="dialog" aria-modal="true" aria-labelledby="mobilePaymentTitle">
+      <button type="button" id="closePaymentModal" class="payment-modal-close" aria-label="Close mobile payment confirmation">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+      <div class="payment-modal-icon" aria-hidden="true">
+        <i class="fa-solid fa-mobile-screen-button"></i>
+      </div>
+      <h2 id="mobilePaymentTitle">📱 Mobile Payment Confirmation</h2>
+      <p>Payment verification code received:</p>
+      <strong id="mobileVerificationCode">------</strong>
+    </div>
+  </div>
+
+  <script>
+    const HOSPITAL_QR_FALLBACK = 'images/gpay-qr-code.jpeg';
+    const HOSPITAL_QR_IMAGES = [
+      { match: 'cvr hospitals', src: 'images/cvr_qr.png' },
+      { match: 'ramesh hospitals', src: 'images/ramesh_qr.png' },
+      { match: 'aster', src: 'images/aster_qr.png' }
+    ];
+
+    function getOpData() {
+      try {
+        return JSON.parse(localStorage.getItem('opData') || 'null');
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function formatCurrency(value) {
+      const amount = Number(String(value || '').replace(/[^0-9.]/g, '')) || 0;
+      return `Rs. ${amount.toLocaleString('en-IN')}`;
+    }
+
+    function formatDate(value) {
+      if (!value) return '-';
+      const date = new Date(`${value}T00:00:00`);
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleDateString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit'
+      });
+    }
+
+    function formatTime(value) {
+      if (!value) return '-';
+      const date = new Date(`2000-01-01T${value}`);
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    function formatPaymentDateTime(date) {
+      return {
+        date: date.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        }).replace(/ /g, '-'),
+        time: date.toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        })
+      };
+    }
+
+    function setText(id, value) {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value || '-';
+    }
+
+    function generateTransactionId() {
+      const now = new Date();
+      const datePart = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
+      ].join('');
+      const counterKey = `txnCounter-${datePart}`;
+      const nextCounter = (Number(localStorage.getItem(counterKey)) || 0) + 1;
+      localStorage.setItem(counterKey, String(nextCounter));
+      return `TXN-${datePart}-${String(nextCounter).padStart(3, '0')}`;
+    }
+
+    function generateAppointmentNumber() {
+      const now = new Date();
+      const datePart = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
+      ].join('');
+      const counterKey = `opAppointmentCounter-${datePart}`;
+      const nextCounter = (Number(localStorage.getItem(counterKey)) || 0) + 1;
+      localStorage.setItem(counterKey, String(nextCounter));
+      return `OP-${datePart}-${String(nextCounter).padStart(3, '0')}`;
+    }
+
+    function generateVerificationCode() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function getHospitalQrSrc(hospitalName) {
+      const normalizedName = String(hospitalName || '').toLowerCase();
+      const hospitalQr = HOSPITAL_QR_IMAGES.find(function(qr) {
+        return normalizedName.includes(qr.match);
+      });
+      return hospitalQr ? hospitalQr.src : HOSPITAL_QR_FALLBACK;
+    }
+
+    function setProgressStep(id, isComplete) {
+      const step = document.getElementById(id);
+      if (step) step.classList.toggle('complete', Boolean(isComplete));
+    }
+
+    function showToast(message) {
+      let container = document.getElementById('toastContainer');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+      }
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      container.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 2600);
+    }
+
+    function showGlobalLoader(title = 'Processing...', message = 'Please wait...') {
+      let loader = document.getElementById('globalLoader');
+      if (!loader) {
+        loader = document.createElement('div');
+        loader.id = 'globalLoader';
+        loader.className = 'global-loader';
+        loader.innerHTML = `
+          <div class="loader-panel" role="status" aria-live="polite">
+            <div class="medical-spinner" aria-hidden="true"></div>
+            <strong id="globalLoaderTitle"></strong>
+            <p id="globalLoaderMessage"></p>
+          </div>`;
+        document.body.appendChild(loader);
+      }
+      document.getElementById('globalLoaderTitle').textContent = title;
+      document.getElementById('globalLoaderMessage').textContent = message;
+      loader.hidden = false;
+    }
+
+    function saveReceiptHistory(opData) {
+      const history = JSON.parse(localStorage.getItem('receiptHistory') || '[]');
+      const record = {
+        appointmentNumber: opData.appointmentNumber,
+        patientId: opData.patientId || localStorage.getItem('patientId') || '',
+        patientName: opData.name || '',
+        hospitalName: opData.hospitalName || '',
+        transactionId: opData.transactionId || '',
+        paymentDate: opData.paymentDate || '',
+        pdfFilename: opData.pdfFilename || `${opData.appointmentNumber || 'OP'}_Receipt.pdf`,
+        createdBySuccessfulPayment: true
+      };
+      const nextHistory = [
+        record,
+        ...history.filter(item => item.createdBySuccessfulPayment === true && item.transactionId !== record.transactionId)
+      ].slice(0, 10);
+      localStorage.setItem('receiptHistoryVersion', 'success-only-v2');
+      localStorage.setItem('receiptHistory', JSON.stringify(nextHistory));
+    }
+
+    function setVerificationError(message) {
+      const input = document.getElementById('verificationCodeInput');
+      const error = document.getElementById('verificationCodeError');
+      input.classList.toggle('invalid-field', Boolean(message));
+      error.textContent = message || '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const opData = getOpData();
+
+      if (!opData || localStorage.getItem('paymentDone') === 'true') {
+        document.querySelector('.payment-main').innerHTML = `
+          <div class="payment-empty-state">
+            <h2>No Appointment Found</h2>
+            <p>Please complete diagnosis and appointment registration first.</p>
+            <a href="diagnosis.html" class="btn-primary">Go to Diagnosis Page</a>
+          </div>
+        `;
+        return;
+      }
+
+      const feeLabel = formatCurrency(opData.opFee);
+      setText('patientId', opData.patientId || localStorage.getItem('patientId'));
+      setText('patientName', opData.name);
+      setText('hospitalName', opData.hospitalName);
+      setText('hospitalLocation', opData.hospitalLocation);
+      setText('department', opData.department);
+      setText('doctor', opData.doctor);
+      setText('appointmentDate', formatDate(opData.date));
+      setText('appointmentTime', formatTime(opData.time));
+      setText('opFee', feeLabel);
+      setText('amountPayable', feeLabel);
+
+      const hospitalQrImage = document.getElementById('hospitalQrImage');
+      const simulateScanBtn = document.getElementById('simulateScanBtn');
+      const mobilePaymentModal = document.getElementById('mobilePaymentModal');
+      const closePaymentModal = document.getElementById('closePaymentModal');
+      const mobileVerificationCode = document.getElementById('mobileVerificationCode');
+      const verificationInput = document.getElementById('verificationCodeInput');
+      const verifyPaymentBtn = document.getElementById('verifyPaymentBtn');
+      const paymentMessage = document.getElementById('paymentMessage');
+      const paymentVerificationCode = generateVerificationCode();
+      let mobileScanConfirmed = false;
+
+      sessionStorage.setItem('paymentVerificationCode', paymentVerificationCode);
+      hospitalQrImage.src = getHospitalQrSrc(opData.hospitalName);
+      hospitalQrImage.onerror = function() {
+        if (this.src.indexOf(HOSPITAL_QR_FALLBACK) === -1) {
+          this.src = HOSPITAL_QR_FALLBACK;
+        }
+      };
+
+      simulateScanBtn.addEventListener('click', function() {
+        mobileScanConfirmed = true;
+        mobileVerificationCode.textContent = paymentVerificationCode;
+        mobilePaymentModal.hidden = false;
+        paymentMessage.classList.remove('error');
+        paymentMessage.textContent = 'Mobile payment confirmation received. Enter the code from the popup to continue.';
+        setProgressStep('progressInitiated', true);
+      });
+
+      closePaymentModal.addEventListener('click', function() {
+        mobilePaymentModal.hidden = true;
+        verificationInput.focus();
+      });
+
+      mobilePaymentModal.addEventListener('click', function(event) {
+        if (event.target === mobilePaymentModal) {
+          mobilePaymentModal.hidden = true;
+          verificationInput.focus();
+        }
+      });
+
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && !mobilePaymentModal.hidden) {
+          mobilePaymentModal.hidden = true;
+          verificationInput.focus();
+        }
+      });
+
+      verificationInput.addEventListener('input', function() {
+        this.value = this.value.replace(/\D/g, '').slice(0, 6);
+        setVerificationError('');
+        if (paymentMessage.classList.contains('error')) {
+          paymentMessage.classList.remove('error');
+          paymentMessage.textContent = 'Enter the mobile verification code to complete payment.';
+        }
+      });
+
+      verifyPaymentBtn.addEventListener('click', function() {
+        const storedCode = sessionStorage.getItem('paymentVerificationCode');
+        const enteredCode = verificationInput.value.trim();
+
+        if (!mobileScanConfirmed || !storedCode) {
+          paymentMessage.classList.add('error');
+          paymentMessage.textContent = 'Please simulate a mobile scan first.';
+          setVerificationError('Please simulate a mobile scan first.');
+          return;
+        }
+
+        if (!enteredCode) {
+          paymentMessage.classList.add('error');
+          paymentMessage.textContent = 'Please enter the payment verification code.';
+          setVerificationError('Please enter the payment verification code.');
+          verificationInput.focus();
+          return;
+        }
+
+        if (enteredCode !== storedCode) {
+          paymentMessage.classList.add('error');
+          paymentMessage.textContent = 'Invalid verification code. Please try again.';
+          setVerificationError('Invalid verification code. Please try again.');
+          verificationInput.focus();
+          return;
+        }
+
+        this.disabled = true;
+        this.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processing...';
+        simulateScanBtn.disabled = true;
+        verificationInput.disabled = true;
+        document.getElementById('cancelBtn').disabled = true;
+
+        const transactionId = generateTransactionId();
+        const appointmentNumber = opData.appointmentNumber || generateAppointmentNumber();
+        const completedAt = new Date();
+        const paymentCompleted = formatPaymentDateTime(completedAt);
+        const updatedOpData = {
+          ...opData,
+          appointmentNumber,
+          transactionId,
+          paymentStatus: 'Payment Successful',
+          paymentMethod: 'UPI QR Payment',
+          paymentDate: paymentCompleted.date,
+          paymentTime: paymentCompleted.time,
+          paidAt: completedAt.toISOString(),
+          pdfFilename: `${appointmentNumber}_Receipt.pdf`
+        };
+
+        localStorage.setItem('opData', JSON.stringify(updatedOpData));
+        localStorage.setItem('transactionId', transactionId);
+        localStorage.setItem('paymentStatus', 'Payment Successful');
+        localStorage.setItem('paymentDone', 'true');
+        saveReceiptHistory(updatedOpData);
+
+        const status = document.getElementById('paymentStatus');
+        status.textContent = 'Payment Successful';
+        status.className = 'payment-status-badge successful';
+        paymentMessage.classList.remove('error');
+        paymentMessage.classList.add('success');
+        paymentMessage.innerHTML = '<span>✓ Payment Verified Successfully</span><span>Generating Receipt...</span>';
+        document.getElementById('transactionId').textContent = transactionId;
+        document.getElementById('transactionPanel').hidden = false;
+        setProgressStep('progressConfirmed', true);
+        setProgressStep('progressSuccessful', true);
+        showToast('Payment Verified Successfully');
+        const loadingSteps = [
+          'Verifying Payment...',
+          'Generating Transaction ID...',
+          'Preparing Receipt...'
+        ];
+        showGlobalLoader('Processing...', loadingSteps[0]);
+        loadingSteps.forEach((message, index) => {
+          window.setTimeout(() => showGlobalLoader('Processing...', message), index * 750);
+        });
+
+        window.setTimeout(function() {
+          window.location.href = 'receipt.html';
+        }, 2500);
+      });
+
+      document.getElementById('cancelBtn').addEventListener('click', function() {
+        if (!window.confirm('Are you sure?')) return;
+        localStorage.setItem('paymentStatus', 'Payment Cancelled');
+        window.location.href = 'op_registration.html';
+      });
+    });
+  </script>
+
+</body>
+</html>

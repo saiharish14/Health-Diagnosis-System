@@ -1,0 +1,27 @@
+# Environment Configuration
+# Copy this file to .env and update the values
+
+# Flask Configuration
+SECRET_KEY=aef3c254f0d9cc38b478c74e12ec147f96b5b56d619efce83dadd4f9ff30af46
+FLASK_ENV=development
+
+# Database Configuration
+DATABASE_URL=sqlite:///health_diagnosis.db
+
+# JWT Configuration
+JWT_SECRET_KEY=bffb83ef55f8caca5459eceb126d373696cf80654dfcba7ddfde8ab253154e23
+
+# CORS Configuration
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:5000
+
+# Payment Configuration (Optional)
+PAYMENT_MODE=upi_qr
+
+# Email Configuration (Optional)
+MAIL_SERVER=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USE_TLS=True
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-email-password
+
+

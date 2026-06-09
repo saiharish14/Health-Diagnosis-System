@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OP Registration - Health Diagnosis System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="op-page">
+
+  <header>
+    <h1>Outpatient (OP) Registration</h1>
+    <p>Fill in the details to book your appointment</p>
+  </header>
+
+  <main>
+    <section class="appointment-summary-card" aria-labelledby="appointmentSummaryTitle">
+      <div class="summary-card-header">
+        <div>
+          <h2 id="appointmentSummaryTitle">Appointment Summary</h2>
+          <p>Auto-filled from diagnosis and hospital selection</p>
+        </div>
+        <span class="summary-status">OP Visit</span>
+      </div>
+      <div class="appointment-summary-grid">
+        <div>
+          <span>Patient ID</span>
+          <strong id="summaryPatientId">-</strong>
+        </div>
+        <div>
+          <span>Hospital Name</span>
+          <strong id="summaryHospitalName">-</strong>
+        </div>
+        <div>
+          <span>Department</span>
+          <strong id="summaryDepartment">-</strong>
+        </div>
+        <div>
+          <span>OP Fee</span>
+          <strong id="summaryOpFee">-</strong>
+        </div>
+        <div>
+          <span>Diagnosis Severity</span>
+          <strong id="summarySeverity">-</strong>
+        </div>
+        <div>
+          <span>Patient Age</span>
+          <strong id="summaryAge">-</strong>
+        </div>
+        <div>
+          <span>Estimated Waiting Time</span>
+          <strong id="summaryWaitingTime">15-30 minutes</strong>
+        </div>
+      </div>
+    </section>
+
+    <form id="opForm" class="form-container" novalidate>
+      <div class="readonly-field">
+        <label for="hospitalName">Hospital Name</label>
+        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <input type="text" id="hospitalName" name="hospitalName" placeholder="Hospital name will appear here" readonly>
+      </div>
+
+      <div class="readonly-field">
+        <label for="hospitalLocation">Hospital Location</label>
+        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <input type="text" id="hospitalLocation" name="hospitalLocation" placeholder="Location will appear here" readonly>
+      </div>
+
+      <div class="readonly-field">
+        <label for="opFee">OP Fee</label>
+        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <input type="text" id="opFee" name="opFee" placeholder="OP Fee will appear here" readonly>
+      </div>
+
+      <label for="name">Full Name</label>
+      <input type="text" id="name" name="name" placeholder="Enter your full name" required>
+      <p class="validation-message" id="nameError"></p>
+
+      <div class="readonly-field">
+        <label for="age">Age</label>
+        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <input type="number" id="age" name="age" placeholder="Enter your age" required readonly>
+      </div>
+
+      <label for="gender">Gender</label>
+      <select id="gender" name="gender" required>
+        <option value="">Select Gender</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+      </select>
+      <p class="validation-message" id="genderError"></p>
+
+      <label for="contact">Contact Number</label>
+      <input type="tel" id="contact" name="contact" placeholder="Enter your contact number" required>
+      <p class="validation-message" id="contactError"></p>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" placeholder="Enter your email" required>
+      <p class="validation-message" id="emailError"></p>
+
+      <label for="department">Department</label>
+      <select id="department" name="department" required>
+        <option value="">Select Department</option>
+        <option value="General">General Medicine</option>
+        <option value="Cardiology">Cardiology</option>
+        <option value="Orthopedics">Orthopedics</option>
+        <option value="Neurology">Neurology</option>
+        <option value="Pediatrics">Pediatrics</option>
+      </select>
+      <p class="validation-message" id="departmentError"></p>
+
+      <label for="doctor">Recommended Doctor</label>
+      <input type="text" id="doctor" name="doctor" placeholder="Recommended doctor will appear here" required>
+      <p class="validation-message" id="doctorError"></p>
+
+      <label for="date">Appointment Date</label>
+      <input type="date" id="date" name="date" required>
+      <p class="validation-message" id="dateError"></p>
+
+      <label for="time">Appointment Time</label>
+      <input type="time" id="time" name="time" required>
+      <p class="validation-message" id="timeError"></p>
+
+      <label for="address">Address</label>
+      <textarea id="address" name="address" placeholder="Enter your address" rows="3" required></textarea>
+      <p class="validation-message" id="addressError"></p>
+
+      <div class="readonly-field diagnosis-readonly-field">
+        <label for="diagnosisSummary">Symptoms / Diagnosis</label>
+        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <textarea id="diagnosisSummary" name="diagnosisSummary" placeholder="Symptoms or diagnosis will appear here" rows="4" readonly></textarea>
+      </div>
+
+      <button type="submit" class="submit-btn">Submit Registration</button>
+    </form>
+  </main>
+
+  <footer>
+    <a href="index.html" class="back-btn">Back to Home</a>
+    <p>(c) 2025 Health Diagnosis System</p>
+  </footer>
+
+  <script>
+    const recommendedDoctors = {
+      Neurology: 'Dr. S. Kumar',
+      Cardiology: 'Dr. R. Sharma',
+      Orthopedics: 'Dr. P. Reddy',
+      Pediatrics: 'Dr. M. Rao',
+      General: 'Dr. A. Verma'
+    };
+
+    const symptomLabels = {
+      fever: 'Fever',
+      cough: 'Cough',
+      fatigue: 'Fatigue',
+      nausea: 'Nausea',
+      headache: 'Headache',
+      breath: 'Shortness of Breath'
+    };
+
+    function generatePatientId() {
+      const existingId = sessionStorage.getItem('patientId');
+      if (existingId) return existingId;
+
+      const now = new Date();
+      const datePart = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
+      ].join('');
+      const timePart = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+      const patientId = `PAT-${datePart}-${timePart}`;
+      sessionStorage.setItem('patientId', patientId);
+      return patientId;
+    }
+
+    function getStoredDiagnosis() {
+      try { return JSON.parse(sessionStorage.getItem('diagnosisSummary') || 'null'); } catch (_) { return null; }
+    }
+
+    function getStoredHospital() {
+      try { return JSON.parse(sessionStorage.getItem('selectedHospital') || 'null'); } catch (_) { return null; }
+    }
+
+    function setTodayAsMinimumDate() {
+      const dateInput = document.getElementById('date');
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      dateInput.min = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getDepartmentText() {
+      const departmentSelect = document.getElementById('department');
+      return departmentSelect.options[departmentSelect.selectedIndex]?.text || '-';
+    }
+
+    function formatDiagnosisSummary(ds, department) {
+      if (!ds) return '';
+      const symptoms = ds.symptoms || {};
+      const present = Object.keys(symptoms)
+        .filter(k => symptoms[k] === 1)
+        .map(k => symptomLabels[k] || k);
+
+      return [
+        `Severity: ${ds.severity || 'Not specified'}`,
+        `Department: ${department || ds.inferredIssue || 'General Medicine'}`,
+        `Symptoms: ${present.length ? present.join(', ') : 'None selected'}`
+      ].join('\n\n');
+    }
+
+    function updateRecommendedDoctor() {
+      const department = document.getElementById('department').value || 'General';
+      const doctorInput = document.getElementById('doctor');
+      const currentSuggested = doctorInput.dataset.suggested || '';
+      const nextSuggested = recommendedDoctors[department] || recommendedDoctors.General;
+
+      if (!doctorInput.value || doctorInput.value === currentSuggested) {
+        doctorInput.value = nextSuggested;
+      }
+      doctorInput.dataset.suggested = nextSuggested;
+    }
+
+    function updateSummaryCard() {
+      const diag = getStoredDiagnosis();
+      const patientId = sessionStorage.getItem('patientId') || generatePatientId();
+      const departmentText = getDepartmentText();
+
+      document.getElementById('summaryPatientId').textContent = patientId;
+      document.getElementById('summaryHospitalName').textContent = document.getElementById('hospitalName').value || '-';
+      document.getElementById('summaryDepartment').textContent = departmentText;
+      document.getElementById('summaryOpFee').textContent = document.getElementById('opFee').value || '-';
+      document.getElementById('summarySeverity').textContent = diag?.severity || '-';
+      document.getElementById('summaryAge').textContent = document.getElementById('age').value || '-';
+      document.getElementById('diagnosisSummary').value = formatDiagnosisSummary(diag, departmentText);
+    }
+
+    function showValidationMessage(id, message) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = message || '';
+    }
+
+    function setInvalid(id, isInvalid) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('invalid-field', Boolean(isInvalid));
+    }
+
+    function showToast(message) {
+      let container = document.getElementById('toastContainer');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+      }
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      container.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 2600);
+    }
+
+    function showGlobalLoader(title = 'Processing...', message = 'Please wait...') {
+      let loader = document.getElementById('globalLoader');
+      if (!loader) {
+        loader = document.createElement('div');
+        loader.id = 'globalLoader';
+        loader.className = 'global-loader';
+        loader.innerHTML = `
+          <div class="loader-panel" role="status" aria-live="polite">
+            <div class="medical-spinner" aria-hidden="true"></div>
+            <strong id="globalLoaderTitle"></strong>
+            <p id="globalLoaderMessage"></p>
+          </div>`;
+        document.body.appendChild(loader);
+      }
+      document.getElementById('globalLoaderTitle').textContent = title;
+      document.getElementById('globalLoaderMessage').textContent = message;
+      loader.hidden = false;
+    }
+
+    function validateOpForm(form) {
+      let isValid = true;
+      const name = form.name.value.trim();
+      const contact = form.contact.value.trim();
+      const email = form.email.value.trim();
+      const gender = form.gender.value;
+      const department = form.department.value;
+      const doctor = form.doctor.value.trim();
+      const date = form.date.value;
+      const time = form.time.value;
+      const address = form.address.value.trim();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      ['name','contact','email','gender','department','doctor','date','time','address'].forEach(id => {
+        showValidationMessage(`${id}Error`, '');
+        setInvalid(id, false);
+      });
+
+      if (!name) {
+        showValidationMessage('nameError', 'Please enter the patient full name.');
+        setInvalid('name', true);
+        isValid = false;
+      }
+
+      if (!/^[6-9]\d{9}$/.test(contact)) {
+        showValidationMessage('contactError', 'Please enter a valid 10-digit contact number.');
+        setInvalid('contact', true);
+        isValid = false;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showValidationMessage('emailError', 'Please enter a valid email address.');
+        setInvalid('email', true);
+        isValid = false;
+      }
+
+      if (!gender) {
+        showValidationMessage('genderError', 'Please select the patient gender.');
+        setInvalid('gender', true);
+        isValid = false;
+      }
+
+      if (!department) {
+        showValidationMessage('departmentError', 'Please select a department.');
+        setInvalid('department', true);
+        isValid = false;
+      }
+
+      if (!doctor) {
+        showValidationMessage('doctorError', 'Please enter or keep the recommended doctor name.');
+        setInvalid('doctor', true);
+        isValid = false;
+      }
+
+      if (!date) {
+        showValidationMessage('dateError', 'Please choose an appointment date.');
+        setInvalid('date', true);
+        isValid = false;
+      } else {
+        const selectedDate = new Date(`${date}T00:00:00`);
+        if (selectedDate < today) {
+          showValidationMessage('dateError', 'Appointment date cannot be in the past.');
+          setInvalid('date', true);
+          isValid = false;
+        }
+      }
+
+      if (!time) {
+        showValidationMessage('timeError', 'Please choose an appointment time.');
+        setInvalid('time', true);
+        isValid = false;
+      }
+
+      if (!address) {
+        showValidationMessage('addressError', 'Please enter the patient address.');
+        setInvalid('address', true);
+        isValid = false;
+      }
+
+      return isValid;
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      const patientId = generatePatientId();
+      const diag = getStoredDiagnosis();
+      const storedHospital = getStoredHospital();
+      const ageInput = document.getElementById('age');
+      const departmentSelect = document.getElementById('department');
+
+      setTodayAsMinimumDate();
+      sessionStorage.setItem('patientId', patientId);
+
+      try {
+        const storedAge = sessionStorage.getItem('diagnosisAge');
+        if (storedAge && ageInput) ageInput.value = storedAge;
+      } catch (_) {}
+
+      if (storedHospital) {
+        if (storedHospital.name) document.getElementById('hospitalName').value = storedHospital.name;
+        if (storedHospital.location) document.getElementById('hospitalLocation').value = storedHospital.location;
+        if (storedHospital.opFee) document.getElementById('opFee').value = `Rs. ${storedHospital.opFee}`;
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const hospitalName = urlParams.get('hospital');
+      const district = urlParams.get('district');
+      const location = urlParams.get('location');
+
+      if (hospitalName && !document.getElementById('hospitalName').value) {
+        document.getElementById('hospitalName').value = decodeURIComponent(hospitalName);
+      }
+
+      if (location && !document.getElementById('hospitalLocation').value) {
+        document.getElementById('hospitalLocation').value = decodeURIComponent(location);
+      } else if (district && !document.getElementById('hospitalLocation').value) {
+        document.getElementById('hospitalLocation').value = `${decodeURIComponent(district)}, Andhra Pradesh`;
+      }
+
+      if (diag?.age && !ageInput.value) ageInput.value = diag.age;
+      if (diag?.inferredIssue && departmentSelect.querySelector(`option[value="${diag.inferredIssue}"]`)) {
+        departmentSelect.value = diag.inferredIssue;
+      }
+
+      updateRecommendedDoctor();
+      updateSummaryCard();
+
+      departmentSelect.addEventListener('change', function() {
+        updateRecommendedDoctor();
+        updateSummaryCard();
+      });
+
+      ['hospitalName', 'opFee', 'age'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateSummaryCard);
+      });
+    });
+
+    document.getElementById("opForm").addEventListener("submit", function(event) {
+      event.preventDefault();
+      const form = event.target;
+
+      if (!validateOpForm(form)) return;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Processing...';
+
+      let diag = null, hospital = null;
+      try { diag = JSON.parse(sessionStorage.getItem('diagnosisSummary') || 'null'); } catch(_) { diag = null; }
+      try { hospital = JSON.parse(sessionStorage.getItem('selectedHospital') || 'null'); } catch(_) { hospital = null; }
+
+      const patientId = sessionStorage.getItem('patientId') || generatePatientId();
+      const opData = {
+        patientId,
+        hospitalName: hospital?.name || form.hospitalName.value || '',
+        hospitalLocation: hospital?.location || form.hospitalLocation.value || '',
+        opFee: hospital?.opFee || (document.getElementById('opFee').value ? document.getElementById('opFee').value.replace(/[^0-9]/g,'') : 0),
+        name: form.name.value,
+        age: form.age.value,
+        gender: form.gender.value,
+        contact: form.contact.value,
+        email: form.email.value,
+        department: getDepartmentText(),
+        doctor: form.doctor.value,
+        date: form.date.value,
+        time: form.time.value,
+        address: form.address.value,
+        diagnosisSummaryText: form.diagnosisSummary.value,
+        estimatedWaitingTime: document.getElementById('summaryWaitingTime').textContent,
+        diagnosis: diag || null
+      };
+      localStorage.setItem('opData', JSON.stringify(opData));
+      localStorage.setItem('patientId', patientId);
+      localStorage.removeItem('transactionId');
+      localStorage.setItem('paymentStatus', 'Awaiting Payment');
+      localStorage.setItem('paymentDone', 'false');
+      showToast('Appointment Registered Successfully');
+      showGlobalLoader('Processing...', 'Please wait...');
+      window.setTimeout(() => {
+        window.location.href = "payment.html";
+      }, 900);
+    });
+  </script>
+
+</body>
+</html>

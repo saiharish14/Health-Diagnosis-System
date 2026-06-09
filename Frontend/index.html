@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Health Diagnosis System - Home</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Include Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="home-page">
+
+  <!-- Header -->
+  <header>
+    <h1>Welcome to Health Diagnosis System</h1>
+    <p>Symptom-based severity analysis with hospital visit guidance and nearby hospital suggestions.</p>
+  </header>
+
+  <main>
+  <div class="image-container">
+    <!-- Navigation Buttons on top of the image -->
+    <div class="menu-container">
+      <a href="diagnosis.html" class="menu-btn" data-loading-link="diagnosis"><i class="fa-solid fa-stethoscope"></i> Health Diagnosis</a>
+      <a href="hospitals.html" class="menu-btn"><i class="fa-solid fa-hospital"></i> Nearby Hospitals</a>
+      <a href="op_registration.html" class="menu-btn"><i class="fa-solid fa-file-signature"></i> OP Registration</a>
+      <a href="payment.html" class="menu-btn"><i class="fa-solid fa-credit-card"></i> Payment</a>
+      <a href="receipt.html" class="menu-btn"><i class="fa-solid fa-receipt"></i> Receipt</a>
+      <a href="about.html" class="menu-btn"><i class="fa-solid fa-circle-info"></i> About Us</a>
+    </div>
+
+    <div class="footer-section">
+    <p>© 2025 Health Diagnosis System. All rights reserved. | Developed with ❤️</p>
+    </div>
+  </div>
+</main>
+
+<script>
+  function showGlobalLoader(title = 'Processing...', message = 'Please wait...') {
+    let loader = document.getElementById('globalLoader');
+    if (!loader) {
+      loader = document.createElement('div');
+      loader.id = 'globalLoader';
+      loader.className = 'global-loader';
+      loader.innerHTML = `
+        <div class="loader-panel" role="status" aria-live="polite">
+          <div class="medical-spinner" aria-hidden="true"></div>
+          <strong id="globalLoaderTitle"></strong>
+          <p id="globalLoaderMessage"></p>
+        </div>`;
+      document.body.appendChild(loader);
+    }
+    document.getElementById('globalLoaderTitle').textContent = title;
+    document.getElementById('globalLoaderMessage').textContent = message;
+    loader.hidden = false;
+  }
+
+  document.querySelector('[data-loading-link="diagnosis"]')?.addEventListener('click', function(event) {
+    event.preventDefault();
+    showGlobalLoader('Processing...', 'Please wait...');
+    window.setTimeout(() => {
+      window.location.href = this.href;
+    }, 650);
+  });
+</script>
+
+</body>
+</html>
