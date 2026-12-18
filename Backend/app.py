@@ -1,7 +1,9 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, redirect, url_for
 from flask_cors import CORS
 from flask_migrate import Migrate
-from flask_jwt_extended import JWTManager
+from flask_jwt_extended import JWTManager, verify_jwt_in_request, get_jwt_identity
+from flask_jwt_extended.exceptions import JWTExtendedException
+from jwt.exceptions import PyJWTError
 from config import config
 from models import db, bcrypt
 from ml_model import diagnosis_model
@@ -82,35 +84,28 @@ def create_app(config_name='default'):
     def missing_token_callback(error):
         return jsonify({'error': 'Authorization token is required'}), 401
     
-    # Frontend routes (for serving HTML files)
-    @app.route("/")
-    def home():
-        return render_template("index.html")
-    
-    @app.route("/diagnosis")
-    def diagnosis():
-        return render_template("diagnosis.html")
-    
-    @app.route("/hospitals")
-    def hospitals():
-        return render_template("hospitals.html")
-    
-    @app.route("/op_registration")
-    def op_registration():
-        return render_template("op_registration.html")
-    
-    @app.route("/payment")
-    def payment():
-        return render_template("payment.html")
-    
-    @app.route("/receipt")
-    def receipt():
-        return render_template("receipt.html")
-    
-    @app.route("/about")
-    def about():
-        return render_template("about.html")
-    
+    # Both the original .html URLs and short URLs use the same templates.
+    pages = ('index', 'about', 'login', 'register', 'dashboard', 'diagnosis',
+             'results', 'hospitals', 'appointments', 'op_registration', 'payment', 'receipt')
+    public = {'index', 'about', 'hospitals', 'login', 'register'}
+
+    def page_view(page):
+        try:
+            verify_jwt_in_request(optional=True)
+            signed_in = get_jwt_identity() is not None
+        except (JWTExtendedException, PyJWTError):
+            signed_in = False
+        if page not in public and not signed_in:
+            return redirect(url_for('login', next=request.full_path.rstrip('?')))
+        if signed_in and page in ('login', 'register'):
+            return redirect('/dashboard')
+        return render_template(page + '.html', page=page, signed_in=signed_in)
+
+    for name in pages:
+        for path in ('/' + name, '/' + name + '.html'):
+            app.add_url_rule(path, name, page_view, defaults={'page': name})
+    app.add_url_rule('/', 'home', page_view, defaults={'page': 'index'})
+
     # API health check
     @app.route("/api/health")
     def health_check():
@@ -171,6 +166,8 @@ def main():
     with app.app_context():
         # Create database tables
         db.create_all()
+        from utils.upgrade_visits import allow_direct_booking
+        allow_direct_booking(db.engine)
         
         # Initialize sample data
         from utils.seed_data import seed_database

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div><span class="eyebrow">Your overview</span><h1 id="welcome">Welcome back</h1>
+  <p>Start a new check or book a visit directly.</p>
+  <div class="actions"><a href="/diagnosis" class="btn">New health check &nbsp; →</a><a class="btn light" href="/hospitals">Find a hospital</a></div></div>
+  <img src="/images/checkup.svg" alt="">
+</section>
+{% include 'shortcuts.html' %}
+<div class="columns">
+  <section class="card"><div class="row"><h2>Latest checks</h2><a href="/results">All results</a></div><div id="checks" aria-live="polite"></div></section>
+  <section class="card"><div class="row"><h2>My visits</h2><a href="/appointments">All visits</a></div><div id="visits" aria-live="polite"></div></section>
+</div>
+{% endblock %}

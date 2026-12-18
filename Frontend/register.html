@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="auth">
+  <aside><div class="eyebrow">Patient portal</div><h2>Your health checks and visits, together.</h2><img src="/images/checkup.svg" alt=""></aside>
+  <form id="authForm" method="post">
+    <h1>Create your account</h1>
+    <p>Use sample details for this demonstration.</p>
+    <div class="fields">
+      <label>First name<input id="firstName" name="first_name" required autocomplete="given-name" maxlength="50"></label>
+      <label>Last name<input id="lastName" name="last_name" required autocomplete="family-name" maxlength="50"></label>
+      <label class="full">Email address<input type="email" name="email" id="accountEmail" required autocomplete="username" placeholder="name@example.com"></label>
+      <label class="full">Password<input type="password" name="password" id="accountPassword" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="reveal"> Show password</label>
+    <p id="authError" role="alert"></p>
+    <button class="wide" type="submit">Create account</button>
+    <p>Already registered? <a href="/login{{ ('?next=' + request.args.next|urlencode) if request.args.next else '' }}" id="toggleAuth">Sign in</a></p>
+  </form>
+</section>
+{% endblock %}

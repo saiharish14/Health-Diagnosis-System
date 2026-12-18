@@ -1,22 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payment Summary - Health Diagnosis System</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body class="payment-page">
-
-  <header>
-    <h1>Payment Summary</h1>
-    <p>Review your appointment details and complete the OP fee payment</p>
-  </header>
-
-  <p id="visitError" role="alert"></p>
-  <main class="payment-main" style="display:none">
-    <section class="payment-summary-card" aria-labelledby="paymentSummaryTitle">
+{% extends "base.html" %}
+{% block title %}Payment{% endblock %}
+{% block content %}
+<div class="heading"><a href="/appointments">← My visits</a><h1>Visit payment</h1></div>  <div class="payment-main columns" style="display:none">
+    <section class="payment-summary-card card" aria-labelledby="paymentSummaryTitle">
       <div class="summary-card-header">
         <div>
           <h2 id="paymentSummaryTitle">Appointment & Payment Details</h2>
@@ -65,7 +51,7 @@
       </div>
     </section>
 
-    <section class="payment-content-grid">
+    <section class="payment-content-grid card">
       <div class="qr-payment-section">
         <div class="section-title-row">
           <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
@@ -92,7 +78,7 @@
         </div>
         <div id="paymentStatus" class="payment-status-badge awaiting">Awaiting Payment</div>
         <p id="paymentMessage" class="payment-message">
-          Simulate scanning the hospital QR, then enter the mobile verification code below.
+          Enter the code from the simulation.
         </p>
         <div class="verification-input-group">
           <label for="verificationCodeInput">Payment Verification Code</label>
@@ -127,35 +113,28 @@
             Verify Payment
           </button>
           <button type="button" id="cancelBtn" class="cancel-payment-btn">
-            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            Cancel Payment
+            ×
+            Cancel visit
           </button>
         </div>
       </div>
     </section>
-  </main>
-
-  <footer>
-    <a href="op_registration.html" class="back-btn">Back to OP Registration</a>
-    <p>(c) 2025 Health Diagnosis System</p>
-  </footer>
-
-  <div id="mobilePaymentModal" class="payment-modal-overlay" hidden>
+</div>  <div id="mobilePaymentModal" class="payment-modal-overlay" hidden>
     <div class="payment-modal" role="dialog" aria-modal="true" aria-labelledby="mobilePaymentTitle">
       <button type="button" id="closePaymentModal" class="payment-modal-close" aria-label="Close mobile payment confirmation">
-        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        ×
       </button>
       <div class="payment-modal-icon" aria-hidden="true">
         <i class="fa-solid fa-mobile-screen-button"></i>
       </div>
-      <h2 id="mobilePaymentTitle">📱 Mobile Payment Confirmation</h2>
-      <p>Payment verification code received:</p>
+      <h2 id="mobilePaymentTitle">Simulation code</h2>
+      <p>Use this code within five minutes.</p>
       <strong id="mobileVerificationCode">------</strong>
     </div>
   </div>
-
-  <script src="js/api.js"></script>
-  <script>
+{% endblock %}
+{% block scripts %}
+<script>
     function formatCurrency(value) {
       const amount = Number(String(value || '').replace(/[^0-9.]/g, '')) || 0;
       return `Rs. ${amount.toLocaleString('en-IN')}`;
@@ -284,12 +263,10 @@
         if (!confirm('Cancel this appointment and its pending payment?')) return;
         try {
           await api('appointments/' + appointment.id + '/cancel', {}, 'PUT');
-          location.replace('diagnosis.html');
+          location.replace('appointments.html');
         } catch (error) { visitError(error); }
       };
     }
     preparePayment().catch(visitError);
   </script>
-
-</body>
-</html>
+{% endblock %}

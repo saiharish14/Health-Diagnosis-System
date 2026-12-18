@@ -4,13 +4,27 @@ A comprehensive Flask-based backend API for a health diagnosis system with machi
 
 ## Browser workflow and tests
 
-Start Flask with `python app.py` from Backend, then visit [Diagnosis](http://127.0.0.1:5000/diagnosis).
+Start Flask with `python app.py` from Backend, then visit the [patient portal](http://localhost:5000/).
 Create a test account or sign in. The browser uses an HttpOnly JWT cookie and sends
 the CSRF value in the X-CSRF-TOKEN header for writes. API clients can also use Bearer tokens.
 Use the same hostname across pages. The model uses synthetic data. Use sample details only.
 
+Login and registration have separate pages at /login and /register. After sign-in, /dashboard
+lists recent checks and visits. Use /results to reopen a saved check and its general precautions.
+The model score describes the model output and is not an estimate of personal disease risk.
+
+A visit started from /hospitals does not attach a diagnosis. Use the hospital link in a report
+to include that check. Visit /appointments to resume payment and /receipt to download receipts.
+On first startup with the prior SQLite schema, the local launcher saves a .before-direct-booking.db
+backup before allowing the diagnosis reference to be empty. Protect this backup like the database.
+
+The live guide and saved reports share the same adult reference ranges. Optional diastolic
+pressure and glucose test timing are saved separately from the ML inputs in the reading_context
+table. Start the local server once with python app.py to create this table. Historical records
+remain usable without these fields. The ranges are educational and do not diagnose disease.
+
 The directory at `GET /api/hospitals/directory` supplies facility keys and demo fees.
-Entries without a fee use Rs. 400. The OP form posts the facility key, diagnosis ID, patient and
+Entries without a fee use Rs. 400. The OP form posts the facility key, optional diagnosis ID, patient and
 slot details to `POST /api/appointments/`. The server creates an appointment and a linked
 OP registration. SQLite stores the visit and the simulation state.
 
@@ -34,6 +48,9 @@ Both tests use in-memory SQLite. The browser test launches its own temporary Fla
 
 To watch the test in a visible Edge window from PowerShell, run the following from Backend.
 This mode saves the synthetic receipt in `test-output/demo-receipt.pdf`.
+For optional video capture, first run `python -m playwright install ffmpeg` and set
+`$env:RECORD_BROWSER = "1"` in the same terminal. Playwright saves the main test page to
+`test-output/portal-run.webm`. The separate browser context that checks receipt recovery is excluded.
 
 ```powershell
 $env:SHOW_BROWSER = "1"

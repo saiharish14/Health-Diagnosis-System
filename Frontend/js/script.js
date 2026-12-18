@@ -27,6 +27,11 @@ async function loadReceipts() {
     card.append(link, download);
     list.append(card);
   }
+  if (!payments.length && !selected) {
+    list.textContent = 'No receipts yet. Receipts appear after a simulated payment.';
+    document.getElementById('opSheet').remove();
+    return;
+  }
   const payment = selected ? await api('payments/' + selected) : payments[0];
   if (payment?.payment_status !== 'completed' || !payment.appointment?.registration?.paid_at) {
     throw new Error('No completed payment for this receipt.');
@@ -202,10 +207,10 @@ function bindPdf(downloadBtn, opData) {
     doc.setTextColor(6, 59, 99);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(20);
-    doc.text("Health Diagnosis Hospital", pageWidth / 2, y + 10, { align: "center" });
+    doc.text("Health Diagnosis", pageWidth / 2, y + 10, { align: "center" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(11);
-    doc.text("123 Wellness Avenue, Hyderabad, Telangana, India", pageWidth / 2, y + 17, { align: "center" });
+    doc.text("Simulated visit - no funds transferred", pageWidth / 2, y + 17, { align: "center" });
     doc.setFont("helvetica", "bold");
     doc.setFontSize(14);
     doc.text("OUTPATIENT (OP) RECEIPT", pageWidth / 2, y + 26, { align: "center" });
@@ -244,7 +249,7 @@ function bindPdf(downloadBtn, opData) {
 
     sectionHeading("Diagnosis Information");
     twoColumnRows([
-      [["Severity", diagnosisDetails.severity], ["Model prediction", diagnosisDetails.issue]]
+      [["Model label", diagnosisDetails.severity], ["Model prediction", diagnosisDetails.issue]]
     ]);
     fullWidthField("Symptoms", diagnosisDetails.symptoms);
 

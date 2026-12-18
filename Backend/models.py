@@ -95,6 +95,8 @@ class Diagnosis(db.Model):
             'user_id': self.user_id,
             'age': self.age,
             'blood_pressure': self.blood_pressure,
+            'diastolic': self.context.diastolic if self.context else None,
+            'glucose_timing': self.context.glucose_timing if self.context else 'unknown',
             'blood_sugar': self.blood_sugar,
             'cholesterol': self.cholesterol,
             'symptoms': self.get_symptoms(),
@@ -105,6 +107,15 @@ class Diagnosis(db.Model):
             'doctor_recommendation': self.doctor_recommendation,
             'created_at': self.created_at.isoformat()
         }
+
+class ReadingContext(db.Model):
+    """Optional interpretation details, separate from the trained model's inputs."""
+    __tablename__ = 'reading_context'
+    diagnosis_id = db.Column(db.Integer, db.ForeignKey('diagnoses.id'), primary_key=True)
+    diagnosis = db.relationship(Diagnosis, backref=db.backref('context', uselist=False, lazy='joined'))
+    diastolic = db.Column(db.Integer)
+    glucose_timing = db.Column(db.String(12), nullable=False)
+
 
 class Hospital(db.Model):
     """Hospital model for storing hospital information"""
@@ -251,7 +262,7 @@ class OPRegistration(db.Model):
     __tablename__ = 'op_registrations'
     appointment_id = db.Column(db.Integer, db.ForeignKey('appointments.id'), primary_key=True)
     appointment = db.relationship(Appointment, backref=db.backref('registration', uselist=False))
-    diagnosis_id = db.Column(db.Integer, db.ForeignKey('diagnoses.id'), nullable=False)
+    diagnosis_id = db.Column(db.Integer, db.ForeignKey('diagnoses.id'), nullable=True)
     diagnosis = db.relationship(Diagnosis)
     patient = db.Column(db.JSON, nullable=False)
     fee = db.Column(db.Integer, nullable=False)
@@ -266,7 +277,7 @@ class OPRegistration(db.Model):
             'patient': self.patient,
             'fee': self.fee,
             'location': self.appointment.hospital.address,
-            'diagnosis': self.diagnosis.to_dict(),
+            'diagnosis': self.diagnosis.to_dict() if self.diagnosis else None,
             'payment_id': self.payment_id,
             'paid_at': self.paid_at.isoformat() + 'Z' if self.paid_at else None,
         }

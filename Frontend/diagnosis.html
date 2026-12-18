@@ -1,197 +1,41 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Health Diagnosis Form</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-  <!-- Optional: Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
-</head>
-<body class="diagnosis-page">
-
-  <div class="form-container">
-    <h2>📝 Patient Diagnosis Form</h2>
-
-    <section class="health-ranges-card" aria-labelledby="healthRangesTitle">
-      <div class="health-ranges-header">
-        <span class="health-ranges-icon"><i class="fas fa-heart-pulse"></i></span>
-        <div>
-          <h3 id="healthRangesTitle">Normal Health Ranges</h3>
-          <p>Use these reference ranges while entering your vitals.</p>
-        </div>
+{% extends "base.html" %}
+{% block title %}Health check{% endblock %}
+{% block content %}
+<div class="heading"><span class="eyebrow">Symptom checker</span><h1>How are you feeling?</h1><p>Use sample values for this demo. Your answers are saved to your account.</p></div>
+<form id="diagnosisForm" method="post" class="split">
+  <div class="stack">
+    <section class="card">
+      <h2>Measurements</h2>
+      <div class="fields">
+        <label>Age <small>years</small><input type="number" name="age" placeholder="e.g. 34" required></label>
+        <label>Total cholesterol <small>mg/dL</small><input type="number" name="cholesterol" placeholder="e.g. 180" required></label>
+        <label>Systolic · top number <small>mmHg</small><input type="number" name="bp" placeholder="e.g. 120" required></label>
+        <label>Diastolic · bottom <small>mmHg</small><input type="number" name="diastolic" placeholder="Optional, e.g. 75"></label>
+        <label>Blood sugar <small>mg/dL</small><input type="number" name="sugar" placeholder="e.g. 95" required></label>
+        <label>Blood sugar test timing<select name="glucose_timing">
+          <option value="unknown">Not sure</option>
+          <option value="fasting">Fasting (8+ hours)</option>
+          <option value="nonfasting">Not fasting</option>
+        </select></label>
       </div>
-      <div class="health-ranges-grid">
-        <div class="range-group">
-          <h4>Blood Pressure</h4>
-          <p><span class="range-label normal">Normal</span> 90-120 mmHg</p>
-          <p><span class="range-label caution">Elevated</span> 121-139 mmHg</p>
-          <p><span class="range-label danger">High</span> 140+ mmHg</p>
-        </div>
-        <div class="range-group">
-          <h4>Blood Sugar</h4>
-          <p><span class="range-label normal">Normal</span> 70-140 mg/dL</p>
-          <p><span class="range-label caution">Prediabetes</span> 141-199 mg/dL</p>
-          <p><span class="range-label danger">Diabetes</span> 200+ mg/dL</p>
-        </div>
-        <div class="range-group">
-          <h4>Cholesterol</h4>
-          <p><span class="range-label normal">Normal</span> Below 200 mg/dL</p>
-          <p><span class="range-label caution">Borderline</span> 200-239 mg/dL</p>
-          <p><span class="range-label danger">High</span> 240+ mg/dL</p>
-        </div>
-      </div>
+      <p class="small">For a reading of 120/75, enter 120 and 75. Only the top number is used by the prediction model.</p>
     </section>
-
-    <section id="account">
-      <form id="authForm" method="post">
-        <h3 id="authTitle">Sign in for a prediction</h3>
-        <p>Predictions and submitted details are saved to your account. This demo uses synthetic training data. Use sample details only.</p>
-        <div id="newAccount" hidden>
-          <label for="firstName">First name</label>
-          <input type="text" id="firstName" name="first_name" autocomplete="given-name">
-          <label for="lastName">Last name</label>
-          <input type="text" id="lastName" name="last_name" autocomplete="family-name">
-        </div>
-        <label for="accountEmail">Email</label>
-        <input type="email" id="accountEmail" name="email" autocomplete="username" required>
-        <label for="accountPassword">Password</label>
-        <input type="password" id="accountPassword" name="password" autocomplete="current-password" required minlength="6">
-        <p id="authError" class="validation-message" role="alert"></p>
-        <button class="submit-btn" type="submit">Sign in</button>
-        <button type="button" id="toggleAuth">Create an account</button>
-      </form>
-      <div id="signedIn" hidden><span id="accountName"></span> &middot; <button type="button" id="signOut">Sign out</button></div>
+    <section class="card">
+      <h2>Symptoms</h2><p>Choose yes or no for each symptom.</p>
+      {% for key,label in [('fever','Fever'),('cough','Cough'),('fatigue','Feeling unusually tired'),('nausea','Feeling sick to your stomach'),('headache','Headache'),('breath','Shortness of breath')] %}
+      <div class="symptom" role="group" aria-label="{{ label }}"><span>{{ label }}</span>
+        {% for value,text in [(1,'Yes'),(0,'No')] %}<label><input required type="radio" name="{{ key }}" value="{{ value }}"><span>{{ text }}</span></label>{% endfor %}
+      </div>
+      {% endfor %}
+      <div id="breathing" class="urgent" hidden>Get urgent medical advice for breathing difficulty. If you are gasping or cannot speak in full sentences, call emergency services now.</div>
+      <label>Notes <small>Optional · excluded from prediction</small><textarea name="extra" rows="3" placeholder="When did you start feeling this way?"></textarea></label>
+      <p id="diagnosisError" role="alert"></p>
+      <div class="actions"><button type="submit">See my results &nbsp; →</button><button type="reset" class="quiet">Clear form</button></div>
     </section>
-    <form id="diagnosisForm" method="post" novalidate>
-
-
-      <!-- District (Andhra Pradesh) -->
-      <div class="form-group">
-        <label>District:</label>
-        <select name="district" required data-label="District">
-          <option value="">Select District</option>
-          <option>Guntur</option>
-          <option>Krishna</option>
-          <option>Kurnool</option>
-          <option>Chittoor</option>
-          <option>Nellore</option>
-          <option>Prakasam</option>
-          <option>East Godavari</option>
-          <option>Srikakulam</option>
-          <option>Vizianagaram</option>
-          <option>Visakhapatnam</option>
-          <option>West Godavari</option>
-          <option>Anantapur</option>
-          <option>Others</option>
-        </select>
-      </div>
-
-            <!-- Age -->
-      <div class="form-group">
-        <label>Age:</label>
-        <input type="number" name="age" placeholder="Enter age" required data-label="Age">
-      </div>
-      <!-- Blood Pressure -->
-      <div class="form-group">
-        <label>Blood Pressure:</label>
-        <input type="number" name="bp" placeholder="mmHg" required data-label="Blood Pressure">
-      </div>
-
-      <!-- Blood Sugar -->
-      <div class="form-group">
-        <label>Blood Sugar:</label>
-        <input type="number" name="sugar" placeholder="mg/dL" required data-label="Blood Sugar">
-      </div>
-
-      <!-- Cholesterol -->
-      <div class="form-group">
-        <label>Cholesterol:</label>
-        <input type="number" name="cholesterol" placeholder="mg/dL" required data-label="Cholesterol">
-      </div>
-
-      <!-- Symptoms (Radio Buttons) -->
-      <div class="form-group">
-        <label>Fever:</label>
-        <div class="radio-options" data-radio-group="fever" data-label="Fever">
-          <label class="radio-option"><input type="radio" name="fever" value="1" required> Yes</label>
-          <label class="radio-option"><input type="radio" name="fever" value="0" required> No</label>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Cough:</label>
-        <div class="radio-options" data-radio-group="cough" data-label="Cough">
-          <label class="radio-option"><input type="radio" name="cough" value="1" required> Yes</label>
-          <label class="radio-option"><input type="radio" name="cough" value="0" required> No</label>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Fatigue:</label>
-        <div class="radio-options" data-radio-group="fatigue" data-label="Fatigue">
-          <label class="radio-option"><input type="radio" name="fatigue" value="1" required> Yes</label>
-          <label class="radio-option"><input type="radio" name="fatigue" value="0" required> No</label>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Nausea:</label>
-        <div class="radio-options" data-radio-group="nausea" data-label="Nausea">
-          <label class="radio-option"><input type="radio" name="nausea" value="1" required> Yes</label>
-          <label class="radio-option"><input type="radio" name="nausea" value="0" required> No</label>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Headache:</label>
-        <div class="radio-options" data-radio-group="headache" data-label="Headache">
-          <label class="radio-option"><input type="radio" name="headache" value="1" required> Yes</label>
-          <label class="radio-option"><input type="radio" name="headache" value="0" required> No</label>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Shortness of Breath:</label>
-        <div class="radio-options" data-radio-group="breath" data-label="Shortness of Breath">
-          <label class="radio-option"><input type="radio" name="breath" value="1" required> Yes</label>
-          <label class="radio-option"><input type="radio" name="breath" value="0" required> No</label>
-        </div>
-      </div>
-
-      <!-- Additional Information -->
-      <div class="form-group">
-        <label>Additional Information:</label>
-        <textarea name="extra" rows="4" placeholder="Enter any extra details..." data-label="Additional Information"></textarea>
-      </div>
-
-      <p class="validation-message" id="diagnosisError" role="alert"></p>
-
-      <!-- Submit and Reset Buttons -->
-      <div style="display: flex; gap: 16px;">
-        <button type="submit" class="submit-btn">Submit</button>
-        <button type="reset" class="submit-btn" style="background: #6c757d;">Reset</button>
-      </div>
-    </form>
-
-    <!-- Result Display -->
-    <div id="result" aria-live="polite"></div>
-
-    <!-- Recommended Hospitals Section -->
-    <div id="recommendedHospitals" class="hospitals-recommendation" style="display: none;">
-      <h3><i class="fas fa-hospital"></i> Recommended Hospitals</h3>
-      <div id="hospitalsList"></div>
-    </div>
   </div>
-
-<footer>
-    <a href="index.html" class="back-btn">⬅ Back to Home</a>
-    <p>© 2025 Health Diagnosis System</p>
-</footer>
-
-<script src="js/api.js"></script>
-<script src="js/hospital-data.js"></script>
-<script src="js/diagnosis.js"></script>
-</body>
-</html>
+  <div class="stack guide">{% include "ranges.html" %}<div class="card mint"><h2>Before you start</h2><p>This tool uses synthetic examples. Its prediction can be wrong, even when the model is confident.</p><a href="/results">Review saved checks →</a></div><aside class="urgent"><b>When to get emergency help</b><br>For severe trouble breathing, chest pain or tightness, sudden confusion or a sudden extremely painful headache, call local emergency services now. Do not wait for a result or booking. <a href="https://www.nhs.uk/symptoms/shortness-of-breath/">Breathing guidance</a> · <a href="https://www.nhs.uk/symptoms/headaches/">Headache guidance</a></aside></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="/js/ranges.js"></script><script src="/js/diagnosis.js"></script>
+{% endblock %}

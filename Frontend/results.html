@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My results{% endblock %}
+{% block content %}
+{% if not request.args.get('id') %}
+<div class="heading row"><div><span class="eyebrow">Health history</span><h1>My results</h1><p>Open a check to review your symptoms and precautions.</p></div><a class="btn" href="/diagnosis">New health check →</a></div>
+<section class="card" id="checks"></section>
+{% else %}
+<div class="heading row"><div><a href="/results">← All results</a><h1>Your health summary</h1><p id="checkedAt"></p></div><a id="findCare" class="btn" href="/hospitals">Find a hospital →</a></div>
+<div id="report" hidden>
+  {% include "ranges.html" %}
+  <div id="urgentBox"><aside class="urgent"><b>When to get emergency help</b><br>For severe trouble breathing, chest pain or tightness, sudden confusion or a sudden extremely painful headache, call local emergency services now. Do not wait for a result or booking. <a href="https://www.nhs.uk/symptoms/shortness-of-breath/">Breathing guidance</a> · <a href="https://www.nhs.uk/symptoms/headaches/">Headache guidance</a></aside></div>
+  <div id="readingNotes"></div>
+  <div class="split">
+    <div class="stack">
+      <section class="card mint">
+        <span class="eyebrow">Possible match · Demo model</span>
+        <h2 id="prediction"></h2><p id="meaning"></p>
+        <p><b>This cannot confirm or rule out illness.</b> The model learned from synthetic examples.</p>
+      </section>
+      <section class="card">
+        <h2>Precautions and next steps</h2><ol id="precautions"></ol>
+        <a id="resource" target="_blank" rel="noopener">Read the guidance ↗</a>
+      </section>
+      <details class="card"><summary>How to read the model output</summary>
+        <p>Model score <strong id="confidence"></strong> · Severity label <strong id="severity"></strong></p>
+        <p>The score reflects how strongly the model preferred this label. It is not your chance of having a disease. The severity label is fixed for each condition and does not measure how ill you are.</p>
+      </details>
+    </div>
+    <div class="stack"><section class="card">
+      <h2>What you reported</h2><p id="reported"></p>
+      <dl id="readings"></dl><p id="notes"></p>
+      <p class="small">A clinician can interpret these values alongside your history, including when you last ate and both blood pressure numbers.</p>
+    </section><a class="btn light" href="/diagnosis">Start another check</a></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="/js/ranges.js"></script><script src="/js/results.js"></script>
+{% endblock %}

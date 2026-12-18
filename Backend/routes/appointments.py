@@ -27,15 +27,20 @@ def create_appointment():
             if not selection:
                 return jsonify(error='Unknown facility'), 404
             district, entry = selection
-            diagnosis = Diagnosis.query.filter_by(id=data.get('diagnosis_id'), user_id=user_id).first()
-            if not diagnosis:
-                return jsonify(error='Diagnosis not found'), 404
+            diagnosis = None
+            if data.get('diagnosis_id') is not None:
+                diagnosis = Diagnosis.query.filter_by(id=data['diagnosis_id'], user_id=user_id).first()
+                if not diagnosis:
+                    return jsonify(error='Diagnosis not found'), 404
             patient = data.get('patient')
             fields = ('name', 'gender', 'email', 'contact', 'address')
             if not isinstance(patient, dict) or not all(
                 isinstance(patient.get(k), str) and patient[k].strip() for k in fields
             ) or not re.fullmatch(r'[6-9][0-9]{9}', patient['contact']):
                 return jsonify(error='Please check your patient and contact details.'), 400
+            age = diagnosis.age if diagnosis else patient.get('age')
+            if type(age) is not int or not 1 <= age <= 120:
+                return jsonify(error='Enter an age between 1 and 120.'), 400
             hospital = Hospital.query.filter_by(name=entry['name'], address=entry['location']).first()
             if not hospital:
                 hospital = Hospital(name=entry['name'], address=entry['location'], city=district,
@@ -47,7 +52,7 @@ def create_appointment():
             elif not hospital.is_active:
                 return jsonify(error='Facility unavailable'), 409
             registration = OPRegistration(diagnosis=diagnosis, fee=entry['opCost'],
-                                          patient={k: patient[k].strip() for k in fields})
+                                          patient=dict(age=age, **{k: patient[k].strip() for k in fields}))
         else:
             hospital = Hospital.query.filter_by(id=data.get('hospital_id'), is_active=True).first()
             if not hospital:

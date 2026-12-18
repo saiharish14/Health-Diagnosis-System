@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from models import db, User, Diagnosis
+from models import db, User, Diagnosis, ReadingContext
 from ml_model import diagnosis_model
 from datetime import datetime
 import json
@@ -40,6 +40,13 @@ def predict_disease():
         if not (100 <= cholesterol <= 500):
             return jsonify({'error': 'Cholesterol must be between 100 and 500 mg/dL'}), 400
         
+        diastolic = data.get('diastolic')
+        if diastolic is not None and (type(diastolic) is not int or not 0 < diastolic < bp):
+            return jsonify(error='Enter a positive bottom pressure lower than the top number.'), 400
+        timing = data.get('glucose_timing', 'unknown')
+        if timing not in ('unknown', 'fasting', 'nonfasting'):
+            return jsonify(error='Choose a valid blood sugar test timing.'), 400
+
         # Extract symptoms (default to 0 if not provided)
         symptoms = {
             'fever': int(data.get('fever', 0)),
@@ -84,6 +91,7 @@ def predict_disease():
             additional_notes=data.get('additional_notes', '')
         )
         
+        diagnosis.context = ReadingContext(diastolic=diastolic, glucose_timing=timing)
         db.session.add(diagnosis)
         db.session.commit()
         
@@ -208,113 +216,44 @@ def update_diagnosis(diagnosis_id):
         return jsonify({'error': f'Failed to update diagnosis: {str(e)}'}), 500
 
 def get_recommendations(disease, severity):
-    """Get recommendations based on disease and severity"""
-    recommendations = {
-        "Common Cold": {
-            "Low": [
-                "Rest and stay hydrated",
-                "Use over-the-counter cold medications",
-                "Gargle with warm salt water",
-                "Use a humidifier"
-            ],
-            "Medium": [
-                "Consult a doctor if symptoms persist",
-                "Monitor for fever",
-                "Avoid contact with others"
-            ]
-        },
-        "Flu": {
-            "Medium": [
-                "Rest and stay hydrated",
-                "Take antiviral medication if prescribed",
-                "Monitor for complications",
-                "Stay home to prevent spread"
-            ],
-            "High": [
-                "Seek immediate medical attention",
-                "Monitor vital signs",
-                "Consider hospitalization if severe"
-            ]
-        },
-        "Heart Disease": {
-            "High": [
-                "Immediate medical consultation required",
-                "Monitor blood pressure regularly",
-                "Follow heart-healthy diet",
-                "Regular exercise as recommended by doctor"
-            ],
-            "Critical": [
-                "Emergency medical attention required",
-                "Call emergency services immediately",
-                "Do not delay treatment"
-            ]
-        },
-        "Diabetes": {
-            "High": [
-                "Regular blood sugar monitoring",
-                "Follow diabetic diet plan",
-                "Regular exercise",
-                "Medication compliance"
-            ]
-        },
-        "Hypertension": {
-            "High": [
-                "Regular blood pressure monitoring",
-                "Low-sodium diet",
-                "Regular exercise",
-                "Stress management"
-            ]
-        },
-        "Respiratory Infection": {
-            "Medium": [
-                "Rest and stay hydrated",
-                "Use prescribed antibiotics if bacterial",
-                "Monitor breathing",
-                "Avoid smoking and pollutants"
-            ],
-            "High": [
-                "Seek medical attention",
-                "Monitor oxygen levels",
-                "Consider hospitalization if severe"
-            ]
-        },
-        "Gastroenteritis": {
-            "Medium": [
-                "Stay hydrated with clear fluids",
-                "BRAT diet (Bananas, Rice, Applesauce, Toast)",
-                "Avoid dairy and fatty foods",
-                "Rest"
-            ]
-        },
-        "Migraine": {
-            "Low": [
-                "Rest in a dark, quiet room",
-                "Apply cold compress",
-                "Stay hydrated",
-                "Avoid triggers"
-            ]
-        },
-        "Anxiety": {
-            "Low": [
-                "Practice relaxation techniques",
-                "Regular exercise",
-                "Adequate sleep",
-                "Consider counseling"
-            ]
-        },
-        "Healthy": {
-            "Low": [
-                "Maintain current lifestyle",
-                "Regular health checkups",
-                "Balanced diet",
-                "Regular exercise"
-            ]
-        }
+    """Use educational precautions, never treatment instructions based on a model score."""
+    respiratory = [
+        'Rest and drink fluids. Keep track of changes in your symptoms.',
+        'Stay home and away from others while you are ill.',
+        'If you are at higher risk of severe illness, contact a clinician promptly.'
+    ]
+    advice = {
+        'Common Cold': respiratory,
+        'Flu': respiratory,
+        'Respiratory Infection': respiratory,
+        'Migraine': [
+            'Try resting in a quiet, dark room and drink water.',
+            'Record when headaches start, how long they last and any possible triggers.',
+            'Talk with a clinician if headaches keep returning or get worse.'
+        ],
+        'Gastroenteritis': [
+            'Take small sips of water frequently if you feel sick.',
+            'Wash hands with soap and water. Avoid preparing food for others while ill.',
+            'Seek urgent advice if you cannot keep fluids down or are passing very little urine.'
+        ],
+        'Heart Disease': [
+            'Arrange a prompt medical review to discuss your symptoms and readings.',
+            'Take a list of your medicines and note when symptoms began.',
+            'If you have chest pain or severe trouble breathing, call emergency services now.'
+        ],
+        'Hypertension': [
+            'Rest seated for five minutes before measuring again, with feet flat and arm supported.',
+            'Write down both pressure numbers, the date and the time.',
+            'Share repeated readings with a clinician. One top number cannot establish a diagnosis.'
+        ],
+        'Diabetes': [
+            'Note when you last ate and when the blood sample was taken.',
+            'Ask a clinician about a blood test to check for diabetes.',
+            'Do not change medication based on this prediction.'
+        ]
     }
-    
-    return recommendations.get(disease, {}).get(severity, [
-        "Consult with a healthcare professional",
-        "Monitor symptoms",
-        "Maintain healthy lifestyle"
+    return advice.get(disease, [
+        'Keep a note of any new or changing symptoms.',
+        'If symptoms continue or worry you, arrange a medical review.',
+        'Do not change treatment based on this prediction.'
     ])
-

@@ -1,25 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OP Registration - Health Diagnosis System</title>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body class="op-page">
-
-  <header>
-    <h1>Outpatient (OP) Registration</h1>
-    <p>Fill in the details to book your appointment</p>
-  </header>
-
-  <main>
-    <p id="visitError" role="alert"></p>
-    <section class="appointment-summary-card" aria-labelledby="appointmentSummaryTitle">
+{% extends "base.html" %}
+{% block title %}Book a visit{% endblock %}
+{% block content %}
+<div class="heading"><a href="/hospitals">← Hospital directory</a><h1>Outpatient registration</h1><p>Demo booking only. No real appointment will be made.</p></div>
+<div class="split booking">    <section class="card appointment-summary-card" aria-labelledby="appointmentSummaryTitle">
       <div class="summary-card-header">
         <div>
           <h2 id="appointmentSummaryTitle">Appointment Summary</h2>
-          <p>Auto-filled from diagnosis and hospital selection</p>
+          <p>Your selected visit</p>
         </div>
         <span class="summary-status">OP Visit</span>
       </div>
@@ -41,7 +28,7 @@
           <strong id="summaryOpFee">-</strong>
         </div>
         <div>
-          <span>Diagnosis Severity</span>
+          <span>Model severity label</span>
           <strong id="summarySeverity">-</strong>
         </div>
         <div>
@@ -55,33 +42,33 @@
       </div>
     </section>
 
-    <form id="opForm" class="form-container" novalidate>
+    <form id="opForm" class="card form-container" novalidate>
       <div class="readonly-field">
         <label for="hospitalName">Hospital Name</label>
-        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <span class="auto-fill-note">Your selected visit</span>
         <input type="text" id="hospitalName" name="hospitalName" placeholder="Hospital name will appear here" readonly>
       </div>
 
       <div class="readonly-field">
         <label for="hospitalLocation">Hospital Location</label>
-        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <span class="auto-fill-note">Your selected visit</span>
         <input type="text" id="hospitalLocation" name="hospitalLocation" placeholder="Location will appear here" readonly>
       </div>
 
       <div class="readonly-field">
         <label for="opFee">OP Fee</label>
-        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <span class="auto-fill-note">Your selected visit</span>
         <input type="text" id="opFee" name="opFee" placeholder="OP Fee will appear here" readonly>
       </div>
 
-      <label for="name">Full Name</label>
+      <h2>Patient details</h2><label for="name">Full Name</label>
       <input type="text" id="name" name="name" placeholder="Enter your full name" required>
       <p class="validation-message" id="nameError"></p>
 
       <div class="readonly-field">
         <label for="age">Age</label>
-        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
-        <input type="number" id="age" name="age" placeholder="Enter your age" required readonly>
+        <span class="auto-fill-note">Your selected visit</span>
+        <input type="number" id="age" name="age" placeholder="Enter your age" required min="1" max="120">
       </div>
 
       <label for="gender">Gender</label>
@@ -101,7 +88,7 @@
       <input type="email" id="email" name="email" placeholder="Enter your email" required>
       <p class="validation-message" id="emailError"></p>
 
-      <label for="department">Department</label>
+      <h2>Visit details</h2><label for="department">Department</label>
       <select id="department" name="department" required>
         <option value="">Select Department</option>
         <option value="General">General Medicine</option>
@@ -128,23 +115,18 @@
       <textarea id="address" name="address" placeholder="Enter your address" rows="3" required></textarea>
       <p class="validation-message" id="addressError"></p>
 
-      <div class="readonly-field diagnosis-readonly-field">
+      <div id="linked" class="readonly-field diagnosis-readonly-field">
         <label for="diagnosisSummary">Symptoms / Diagnosis</label>
-        <span class="auto-fill-note">Auto-filled from diagnosis and hospital selection</span>
+        <span class="auto-fill-note">Your selected visit</span>
         <textarea id="diagnosisSummary" name="diagnosisSummary" placeholder="Symptoms or diagnosis will appear here" rows="4" readonly></textarea>
       </div>
 
-      <button type="submit" class="submit-btn">Submit Registration</button>
+      <button type="submit" class="submit-btn">Save visit and continue →</button>
     </form>
-  </main>
-
-  <footer>
-    <a href="index.html" class="back-btn">Back to Home</a>
-    <p>(c) 2025 Health Diagnosis System</p>
-  </footer>
-
-  <script src="js/api.js"></script>
-  <script src="js/hospital-data.js"></script>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="js/hospital-data.js"></script>
   <script>
     const recommendedDoctors = {
       Neurology: 'Dr. S. Kumar',
@@ -192,7 +174,7 @@
 
       return [
         `Model prediction: ${ds.inferredIssue || 'Not available'}`,
-        `Severity: ${ds.severity || 'Not specified'}`,
+        `Model severity label: ${ds.severity || 'Not specified'}`,
         `Department: ${department || ds.inferredIssue || 'General Medicine'}`,
         `Symptoms: ${present.length ? present.join(', ') : 'None selected'}`
       ].join('\n\n');
@@ -230,40 +212,6 @@
     function setInvalid(id, isInvalid) {
       const el = document.getElementById(id);
       if (el) el.classList.toggle('invalid-field', Boolean(isInvalid));
-    }
-
-    function showToast(message) {
-      let container = document.getElementById('toastContainer');
-      if (!container) {
-        container = document.createElement('div');
-        container.id = 'toastContainer';
-        container.className = 'toast-container';
-        document.body.appendChild(container);
-      }
-      const toast = document.createElement('div');
-      toast.className = 'toast';
-      toast.textContent = message;
-      container.appendChild(toast);
-      window.setTimeout(() => toast.remove(), 2600);
-    }
-
-    function showGlobalLoader(title = 'Processing...', message = 'Please wait...') {
-      let loader = document.getElementById('globalLoader');
-      if (!loader) {
-        loader = document.createElement('div');
-        loader.id = 'globalLoader';
-        loader.className = 'global-loader';
-        loader.innerHTML = `
-          <div class="loader-panel" role="status" aria-live="polite">
-            <div class="medical-spinner" aria-hidden="true"></div>
-            <strong id="globalLoaderTitle"></strong>
-            <p id="globalLoaderMessage"></p>
-          </div>`;
-        document.body.appendChild(loader);
-      }
-      document.getElementById('globalLoaderTitle').textContent = title;
-      document.getElementById('globalLoaderMessage').textContent = message;
-      loader.hidden = false;
     }
 
     function validateOpForm(form) {
@@ -361,19 +309,23 @@
         return;
       }
       const id = Number(params.get('diagnosis'));
-      const record = id ? await api('diagnosis/' + id)
-        : (await api('diagnosis/history?per_page=1')).diagnoses[0];
-      if (!record) throw new Error('Complete a diagnosis before booking.');
-      diag = {id: record.id, symptoms: record.symptoms, severity: record.severity_level,
-        inferredIssue: record.predicted_disease};
-      patientId = 'PAT-' + record.user_id;
+      const record = id ? await api('diagnosis/' + id) : null;
+      const profile = (await api('auth/profile')).user;
+      diag = record ? {id: record.id, symptoms: record.symptoms, severity: record.severity_level,
+        inferredIssue: record.predicted_disease === "Healthy" ? "No specific match" : record.predicted_disease} : null;
+      patientId = 'PAT-' + profile.id;
       const departmentSelect = document.getElementById('department');
       departmentSelect.value = ({'Heart Disease':'Cardiology', Hypertension:'Cardiology',
-        Migraine:'Neurology'})[record.predicted_disease] || 'General';
+        Migraine:'Neurology'})[record?.predicted_disease] || 'General';
       document.getElementById('hospitalName').value = hospital.name;
       document.getElementById('hospitalLocation').value = hospital.location;
       document.getElementById('opFee').value = 'Rs. ' + hospital.opCost;
-      document.getElementById('age').value = record.age;
+      document.getElementById('age').readOnly = Boolean(record);
+      document.getElementById('age').value = record?.age || '';
+      document.getElementById('linked').hidden = !record;
+      document.getElementById('email').value = profile.email;
+      document.getElementById('name').value = profile.first_name + ' ' + profile.last_name;
+      document.getElementById('age').oninput = updateSummaryCard;
       submit.disabled = false;
       updateRecommendedDoctor();
       updateSummaryCard();
@@ -388,14 +340,14 @@
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (submit.disabled || !validateOpForm(form)) return;
+      if (submit.disabled || !form.reportValidity() || !validateOpForm(form)) return;
       submit.disabled = true;
       const fields = new FormData(form);
       const patient = Object.fromEntries(['name','contact','email','gender','address']
         .map(key => [key, fields.get(key).trim()]));
       try {
         const {appointment} = await api('appointments/', {
-          facility: hospital.key, diagnosis_id: diag.id, patient,
+          facility: hospital.key, diagnosis_id: diag?.id, patient: {...patient, age: Number(fields.get('age'))},
           department: getDepartmentText(), doctor_name: fields.get('doctor'),
           appointment_date: fields.get('date'), appointment_time: fields.get('time')
         });
@@ -406,6 +358,4 @@
       }
     });
   </script>
-
-</body>
-</html>
+{% endblock %}

@@ -15,8 +15,11 @@ class WorkflowTest(unittest.TestCase):
         self.client = app.test_client()
 
     def test_patient_workflow(self):
-        for page in ('/', '/diagnosis', '/hospitals', '/about', '/op_registration',
-                     '/payment', '/receipt', '/api/health', '/api/hospitals/',
+        for page in ('/diagnosis','/appointments','/dashboard','/results','/op_registration','/payment','/receipt'):
+            response = self.client.get(page)
+            self.assertEqual(response.status_code, 302)
+            self.assertIn('/login?', response.location)
+        for page in ('/', '/login', '/register', '/hospitals', '/about', '/api/health', '/api/hospitals/',
                      '/api/hospitals/nearby?lat=16.30&lon=80.43'):
             with self.subTest(page=page):
                 self.assertEqual(self.client.get(page).status_code, 200)

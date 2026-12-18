@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}{% endblock %} · Health Diagnosis</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="page-{{ page }}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div class="wrap top">
+    <a class="brand" href="{{ '/dashboard' if signed_in else '/' }}">
+      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="12" fill="#006b60"/><path d="M6 19h7l3-9 5 16 3-7h6" fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/></svg>
+      Health Diagnosis
+    </a>
+    <nav aria-label="Primary">
+      {% set links = [('dashboard','Overview'),('diagnosis','Health check'),('results','Results'),('hospitals','Hospitals'),('appointments','Visits'),('receipt','Receipts')] if signed_in else [('index','Home'),('hospitals','Hospitals'),('about','About')] %}
+      {% for key, label in links %}
+      <a href="/{{ key }}" {% if page == key or (key=='appointments' and page in ['payment','op_registration']) %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="account">
+    {% if signed_in %}<button class="quiet" id="signOut">Sign out</button>
+    {% else %}<a href="/login">Sign in</a><a href="/register" class="btn">Register</a>{% endif %}
+    </div>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <div id="visitError" role="alert"></div>
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap"><span>Health Diagnosis System &nbsp; / &nbsp; Educational demo</span><a href="/about">How this works</a></footer>
+<script src="/js/api.js"></script>
+<script src="/js/portal.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

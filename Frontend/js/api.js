@@ -24,27 +24,31 @@ async function api(path, body, method = body ? 'POST' : 'GET') {
 }
 
 function visitError(error) {
+  if (error.status === 401) {
+    location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+    return;
+  }
   const message = document.getElementById('visitError');
-  message.textContent = error.status === 401 ? 'Sign in to access your visits. ' : error.message + ' ';
+  message.textContent = error.message + ' ';
   const link = document.createElement('a');
-  link.href = 'diagnosis.html';
-  link.textContent = 'Go to diagnosis';
+  link.href = '/dashboard';
+  link.textContent = 'Back to overview';
   message.append(link);
   message.scrollIntoView({block: 'center'});
 }
 
 function visitData(appointment, payment) {
   const visit = appointment.registration;
-  const diagnosis = visit.diagnosis;
+  const diagnosis = visit.diagnosis || {};
   const paid = visit.paid_at ? new Date(visit.paid_at) : null;
   return {
-    ...visit.patient, age: diagnosis.age,
+    ...visit.patient, age: diagnosis.age ?? visit.patient.age,
     patientId: 'PAT-' + appointment.user_id, appointmentNumber: 'OP-' + appointment.id,
     hospitalName: appointment.hospital_name, hospitalLocation: visit.location, opFee: visit.fee,
     department: appointment.department, doctor: appointment.doctor_name,
     date: appointment.appointment_date, time: appointment.appointment_time.slice(0, 5),
     bookingDate: new Date(appointment.created_at + 'Z').toLocaleDateString('en-IN'),
-    diagnosis: {symptoms: diagnosis.symptoms, inferredIssue: diagnosis.predicted_disease,
+    diagnosis: {symptoms: diagnosis.symptoms, inferredIssue: diagnosis.predicted_disease === "Healthy" ? "No specific match" : diagnosis.predicted_disease,
       severity: diagnosis.severity_level},
     transactionId: payment?.transaction_id, paymentId: payment?.id,
     paymentMethod: 'Simulated UPI', paymentStatus: payment?.payment_status,

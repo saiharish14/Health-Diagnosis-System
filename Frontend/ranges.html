@@ -1,0 +1,9 @@
+<section class="card range-panel" aria-labelledby="rangeTitle">
+  <h2 id="rangeTitle">{{ 'Live reading guide' if page == 'diagnosis' else 'Your reading ranges' }}</h2>
+  <div id="levels" aria-live="polite" aria-atomic="true"></div>
+  <p class="small">General adult ranges outside pregnancy. A single reading cannot diagnose a condition.</p>
+  <details>
+    <summary>View reference ranges</summary>
+    <div id="thresholds"></div>
+  </details>
+</section>
