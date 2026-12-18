@@ -1,4 +1,6 @@
 from flask import Blueprint, jsonify, request
+import json
+from pathlib import Path
 from math import radians, cos, sin, asin, sqrt
 
 # Hospitals Blueprint
@@ -92,3 +94,17 @@ def get_nearby_hospitals():
     return jsonify(nearby), 200
 
 
+# Shared outpatient directory and simulated fees.
+directory = json.loads((Path(__file__).resolve().parents[1] / 'hospital_directory.json').read_text(encoding='utf-8'))
+facilities = {}
+for district, entries in directory.items():
+    for index, entry in enumerate(entries):
+        key = f'{district}-{index}'
+        entry['key'] = key
+        entry.setdefault('opCost', 400)
+        facilities[key] = (district, entry)
+
+
+@hospitals_bp.get('/directory')
+def get_directory():
+    return jsonify(directory)

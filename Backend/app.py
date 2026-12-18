@@ -14,6 +14,7 @@ def create_app(config_name='default'):
     static_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Frontend'))
     
     app = Flask(__name__, 
+                instance_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance'),
                 template_folder=template_dir,
                 static_folder=static_dir,
                 static_url_path='')
@@ -157,15 +158,16 @@ def create_app(config_name='default'):
             diagnosis_model.save_model()
             print("ML model trained and saved")
     
-    # Store the initialization function to be called later
     app.initialize_model = initialize_model
+    if diagnosis_model.model is None:
+        initialize_model()
     
     return app
 
 # Create app instance
 app = create_app()
 
-if __name__ == "__main__":
+def main():
     with app.app_context():
         # Create database tables
         db.create_all()
@@ -174,8 +176,8 @@ if __name__ == "__main__":
         from utils.seed_data import seed_database
         seed_database()
         
-        # Initialize ML model
-        app.initialize_model()
-    
     print("Starting Flask development server...")
-    app.run(debug=True, host='127.0.0.1', port=5000, use_reloader=True)
+    app.run(debug=False, host='127.0.0.1', port=5000, use_reloader=False)
+
+if __name__ == "__main__":
+    main()

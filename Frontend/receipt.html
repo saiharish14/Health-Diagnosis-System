@@ -16,7 +16,8 @@
   </header>
 
   <main>
-    <div class="receipt-box op-receipt" id="opSheet">
+    <p id="visitError" role="alert"></p>
+    <div class="receipt-box op-receipt" id="opSheet" style="display:none">
       <div class="op-receipt-header">
         <div>
           <h2>Health Diagnosis Hospital</h2>
@@ -27,7 +28,7 @@
 
       <section class="receipt-confirmation" aria-label="Appointment confirmation">
         <p>&check; APPOINTMENT CONFIRMED</p>
-        <p>&check; PAYMENT VERIFIED</p>
+        <p>&check; SIMULATED PAYMENT VERIFIED</p>
       </section>
 
       <section class="receipt-section">
@@ -69,7 +70,7 @@
         <h3>Diagnosis Information</h3>
         <div class="receipt-detail-grid">
           <div><span>Severity</span><strong id="opSeverity"></strong></div>
-          <div><span>Diagnosed Issue</span><strong id="opDiagnosedIssue"></strong></div>
+          <div><span>Model prediction</span><strong id="opDiagnosedIssue"></strong></div>
           <div class="wide-detail"><span>Symptoms</span><strong id="opSymptoms"></strong></div>
         </div>
       </section>
@@ -120,6 +121,7 @@
     <p>&copy; 2025 Health Diagnosis System</p>
   </footer>
 
+  <script src="js/api.js"></script>
   <script src="js/script.js"></script>
 
 </body>

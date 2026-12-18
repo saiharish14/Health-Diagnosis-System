@@ -6,6 +6,9 @@ __pycache__/
 # Virtual environments
 venv/
 Backend/venv/
+.venv/
+Backend/models/health_diagnosis_model.pkl
+Backend/test-output/
 
 # Environment variables
 .env

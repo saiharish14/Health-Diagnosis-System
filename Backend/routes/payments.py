@@ -1,7 +1,8 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from models import db, User, Appointment, Payment
-from datetime import datetime
+from models import db, User, Appointment, Payment, OPRegistration
+from datetime import datetime, timedelta
+import secrets
 import uuid
 import hashlib
 
@@ -44,6 +45,15 @@ def create_payment():
             if not appointment:
                 return jsonify({'error': 'Appointment not found'}), 404
         
+        visit = appointment.registration if appointment else None
+        if visit:
+            if appointment.status == 'cancelled':
+                return jsonify(error='Appointment cancelled'), 409
+            if amount != visit.fee or data['payment_method'] != 'upi' or data.get('currency', 'INR') != 'INR':
+                return jsonify(error='Payment details do not match the registration.'), 400
+            if visit.payment_id:
+                return jsonify(payment=visit.payment.to_dict()), 200
+
         # Generate transaction ID
         transaction_id = generate_transaction_id()
         
@@ -60,10 +70,20 @@ def create_payment():
         )
         
         db.session.add(payment)
-        db.session.commit()
+        db.session.flush()
+        if visit:
+            # A concurrent retry can only claim an unpaid registration once.
+            claimed = OPRegistration.query.filter_by(
+                appointment_id=appointment.id, payment_id=None
+            ).update({'payment_id': payment.id})
+            if not claimed:
+                db.session.rollback()
+                return jsonify(payment=appointment.registration.payment.to_dict()), 200
         
         # Simulate payment processing
         payment_result = process_payment(payment)
+        if visit:
+            payment_result['payment_url'] = None
         
         # Update payment status
         payment.payment_status = payment_result['status']
@@ -106,6 +126,9 @@ def get_payments():
         if status:
             query = query.filter_by(payment_status=status)
         
+        if request.args.get('visits') == '1':
+            query = query.join(OPRegistration, OPRegistration.payment_id == Payment.id)
+
         # Execute query with pagination
         payments = query.order_by(Payment.created_at.desc())\
             .paginate(page=page, per_page=per_page, error_out=False)
@@ -173,6 +196,9 @@ def update_payment_status(payment_id):
         if not payment:
             return jsonify({'error': 'Payment not found'}), 404
         
+        if payment.registration:
+            return jsonify(error='Use the simulation verification endpoint.'), 409
+
         # Validate status
         valid_statuses = ['pending', 'completed', 'failed', 'refunded']
         new_status = data.get('status')
@@ -264,6 +290,9 @@ def payment_webhook():
         if not payment:
             return jsonify({'error': 'Payment not found'}), 404
         
+        if payment.registration:
+            return jsonify(error='Webhooks are unavailable for simulated visits.'), 409
+
         # Update payment status
         payment.payment_status = status
         payment.gateway_response = str(data)
@@ -325,4 +354,47 @@ def validate_webhook_signature(data):
     return True
 
 
+@payments_bp.post('/<int:payment_id>/scan')
+@jwt_required()
+def simulate_scan(payment_id):
+    payment = Payment.query.filter_by(id=payment_id, user_id=get_jwt_identity()).first()
+    if not payment or not payment.registration:
+        return jsonify(error='Payment not found'), 404
+    visit = payment.registration
+    if payment.payment_status != 'pending' or visit.appointment.status == 'cancelled':
+        return jsonify(error='Payment is no longer pending.'), 409
+    # This is explicitly a demo, not a bank confirmation or a real OTP.
+    code = f'{secrets.randbelow(1000000):06d}'
+    visit.scan_code = code
+    visit.scan_expires = datetime.utcnow() + timedelta(minutes=5)
+    db.session.commit()
+    return jsonify(code=code)
 
+
+@payments_bp.post('/<int:payment_id>/verify')
+@jwt_required()
+def verify_scan(payment_id):
+    payment = Payment.query.filter_by(id=payment_id, user_id=get_jwt_identity()).first()
+    if not payment or not payment.registration:
+        return jsonify(error='Payment not found'), 404
+    visit = payment.registration
+    if payment.payment_status == 'completed':
+        return jsonify(payment=payment.to_dict())
+    if payment.payment_status != 'pending' or visit.appointment.status == 'cancelled':
+        return jsonify(error='Payment is no longer pending.'), 409
+    now = datetime.utcnow()
+    code = request.get_json().get('code')
+    if not isinstance(code, str) or len(code) != 6:
+        return jsonify(error='Enter the six-digit simulation code.'), 400
+    updated = OPRegistration.query.filter(
+        OPRegistration.payment_id == payment.id, OPRegistration.paid_at.is_(None),
+        OPRegistration.scan_expires > now, OPRegistration.scan_code == code
+    ).update({'paid_at': now, 'scan_code': None, 'scan_expires': None}, synchronize_session=False)
+    if not updated:
+        db.session.rollback()
+        return jsonify(error='Invalid or expired code. Retry or simulate a new scan.'), 400
+    payment.payment_status = 'completed'
+    payment.gateway_response = 'Simulated UPI payment verified'
+    visit.appointment.status = 'confirmed'
+    db.session.commit()
+    return jsonify(payment=payment.to_dict())

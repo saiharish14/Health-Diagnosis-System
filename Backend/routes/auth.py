@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
+from flask_jwt_extended import set_access_cookies, unset_jwt_cookies, create_access_token, jwt_required, get_jwt_identity
 from models import db, User
 from datetime import datetime
 import re
@@ -59,13 +59,15 @@ def register():
         db.session.commit()
         
         # Create access token
-        access_token = create_access_token(identity=user.id)
+        access_token = create_access_token(identity=str(user.id))
         
-        return jsonify({
+        response = jsonify({
             'message': 'User registered successfully',
             'access_token': access_token,
             'user': user.to_dict()
-        }), 201
+        })
+        set_access_cookies(response, access_token)
+        return response, 201
         
     except ValueError as e:
         return jsonify({'error': f'Invalid date format: {str(e)}'}), 400
@@ -92,13 +94,15 @@ def login():
             return jsonify({'error': 'Account is deactivated'}), 401
         
         # Create access token
-        access_token = create_access_token(identity=user.id)
+        access_token = create_access_token(identity=str(user.id))
         
-        return jsonify({
+        response = jsonify({
             'message': 'Login successful',
             'access_token': access_token,
             'user': user.to_dict()
-        }), 200
+        })
+        set_access_cookies(response, access_token)
+        return response, 200
         
     except Exception as e:
         return jsonify({'error': f'Login failed: {str(e)}'}), 500
@@ -205,10 +209,6 @@ def change_password():
 @auth_bp.route('/logout', methods=['POST'])
 @jwt_required()
 def logout():
-    """Logout user (client-side token removal)"""
-    return jsonify({
-        'message': 'Logout successful'
-    }), 200
-
-
-
+    response = jsonify(message='Logout successful')
+    unset_jwt_cookies(response)
+    return response

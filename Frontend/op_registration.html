@@ -14,6 +14,7 @@
   </header>
 
   <main>
+    <p id="visitError" role="alert"></p>
     <section class="appointment-summary-card" aria-labelledby="appointmentSummaryTitle">
       <div class="summary-card-header">
         <div>
@@ -142,6 +143,8 @@
     <p>(c) 2025 Health Diagnosis System</p>
   </footer>
 
+  <script src="js/api.js"></script>
+  <script src="js/hospital-data.js"></script>
   <script>
     const recommendedDoctors = {
       Neurology: 'Dr. S. Kumar',
@@ -160,29 +163,11 @@
       breath: 'Shortness of Breath'
     };
 
-    function generatePatientId() {
-      const existingId = sessionStorage.getItem('patientId');
-      if (existingId) return existingId;
-
-      const now = new Date();
-      const datePart = [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, '0'),
-        String(now.getDate()).padStart(2, '0')
-      ].join('');
-      const timePart = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
-      const patientId = `PAT-${datePart}-${timePart}`;
-      sessionStorage.setItem('patientId', patientId);
-      return patientId;
-    }
-
-    function getStoredDiagnosis() {
-      try { return JSON.parse(sessionStorage.getItem('diagnosisSummary') || 'null'); } catch (_) { return null; }
-    }
-
-    function getStoredHospital() {
-      try { return JSON.parse(sessionStorage.getItem('selectedHospital') || 'null'); } catch (_) { return null; }
-    }
+    let diag, patientId, hospital;
+    const params = new URLSearchParams(location.search);
+    const form = document.getElementById('opForm');
+    const submit = form.querySelector('[type=submit]');
+    submit.disabled = true;
 
     function setTodayAsMinimumDate() {
       const dateInput = document.getElementById('date');
@@ -206,6 +191,7 @@
         .map(k => symptomLabels[k] || k);
 
       return [
+        `Model prediction: ${ds.inferredIssue || 'Not available'}`,
         `Severity: ${ds.severity || 'Not specified'}`,
         `Department: ${department || ds.inferredIssue || 'General Medicine'}`,
         `Symptoms: ${present.length ? present.join(', ') : 'None selected'}`
@@ -225,8 +211,6 @@
     }
 
     function updateSummaryCard() {
-      const diag = getStoredDiagnosis();
-      const patientId = sessionStorage.getItem('patientId') || generatePatientId();
       const departmentText = getDepartmentText();
 
       document.getElementById('summaryPatientId').textContent = patientId;
@@ -365,47 +349,32 @@
       return isValid;
     }
 
-    document.addEventListener("DOMContentLoaded", function() {
-      const patientId = generatePatientId();
-      const diag = getStoredDiagnosis();
-      const storedHospital = getStoredHospital();
-      const ageInput = document.getElementById('age');
-      const departmentSelect = document.getElementById('department');
-
+    async function prepareVisit() {
       setTodayAsMinimumDate();
-      sessionStorage.setItem('patientId', patientId);
-
-      try {
-        const storedAge = sessionStorage.getItem('diagnosisAge');
-        if (storedAge && ageInput) ageInput.value = storedAge;
-      } catch (_) {}
-
-      if (storedHospital) {
-        if (storedHospital.name) document.getElementById('hospitalName').value = storedHospital.name;
-        if (storedHospital.location) document.getElementById('hospitalLocation').value = storedHospital.location;
-        if (storedHospital.opFee) document.getElementById('opFee').value = `Rs. ${storedHospital.opFee}`;
+      const directory = await directoryReady;
+      if (!directory) throw new Error('Directory unavailable.');
+      hospital = Object.values(directory).flat().find(item => item.key === params.get('facility'));
+      if (!hospital) {
+        const message = document.getElementById('visitError');
+        message.innerHTML = '<a class="btn-primary" href="hospitals.html">Choose a hospital to start registration</a>';
+        form.hidden = true;
+        return;
       }
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const hospitalName = urlParams.get('hospital');
-      const district = urlParams.get('district');
-      const location = urlParams.get('location');
-
-      if (hospitalName && !document.getElementById('hospitalName').value) {
-        document.getElementById('hospitalName').value = decodeURIComponent(hospitalName);
-      }
-
-      if (location && !document.getElementById('hospitalLocation').value) {
-        document.getElementById('hospitalLocation').value = decodeURIComponent(location);
-      } else if (district && !document.getElementById('hospitalLocation').value) {
-        document.getElementById('hospitalLocation').value = `${decodeURIComponent(district)}, Andhra Pradesh`;
-      }
-
-      if (diag?.age && !ageInput.value) ageInput.value = diag.age;
-      if (diag?.inferredIssue && departmentSelect.querySelector(`option[value="${diag.inferredIssue}"]`)) {
-        departmentSelect.value = diag.inferredIssue;
-      }
-
+      const id = Number(params.get('diagnosis'));
+      const record = id ? await api('diagnosis/' + id)
+        : (await api('diagnosis/history?per_page=1')).diagnoses[0];
+      if (!record) throw new Error('Complete a diagnosis before booking.');
+      diag = {id: record.id, symptoms: record.symptoms, severity: record.severity_level,
+        inferredIssue: record.predicted_disease};
+      patientId = 'PAT-' + record.user_id;
+      const departmentSelect = document.getElementById('department');
+      departmentSelect.value = ({'Heart Disease':'Cardiology', Hypertension:'Cardiology',
+        Migraine:'Neurology'})[record.predicted_disease] || 'General';
+      document.getElementById('hospitalName').value = hospital.name;
+      document.getElementById('hospitalLocation').value = hospital.location;
+      document.getElementById('opFee').value = 'Rs. ' + hospital.opCost;
+      document.getElementById('age').value = record.age;
+      submit.disabled = false;
       updateRecommendedDoctor();
       updateSummaryCard();
 
@@ -414,55 +383,27 @@
         updateSummaryCard();
       });
 
-      ['hospitalName', 'opFee', 'age'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('input', updateSummaryCard);
-      });
-    });
+    }
+    prepareVisit().catch(visitError);
 
-    document.getElementById("opForm").addEventListener("submit", function(event) {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
-      const form = event.target;
-
-      if (!validateOpForm(form)) return;
-      const submitBtn = form.querySelector('button[type="submit"]');
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Processing...';
-
-      let diag = null, hospital = null;
-      try { diag = JSON.parse(sessionStorage.getItem('diagnosisSummary') || 'null'); } catch(_) { diag = null; }
-      try { hospital = JSON.parse(sessionStorage.getItem('selectedHospital') || 'null'); } catch(_) { hospital = null; }
-
-      const patientId = sessionStorage.getItem('patientId') || generatePatientId();
-      const opData = {
-        patientId,
-        hospitalName: hospital?.name || form.hospitalName.value || '',
-        hospitalLocation: hospital?.location || form.hospitalLocation.value || '',
-        opFee: hospital?.opFee || (document.getElementById('opFee').value ? document.getElementById('opFee').value.replace(/[^0-9]/g,'') : 0),
-        name: form.name.value,
-        age: form.age.value,
-        gender: form.gender.value,
-        contact: form.contact.value,
-        email: form.email.value,
-        department: getDepartmentText(),
-        doctor: form.doctor.value,
-        date: form.date.value,
-        time: form.time.value,
-        address: form.address.value,
-        diagnosisSummaryText: form.diagnosisSummary.value,
-        estimatedWaitingTime: document.getElementById('summaryWaitingTime').textContent,
-        diagnosis: diag || null
-      };
-      localStorage.setItem('opData', JSON.stringify(opData));
-      localStorage.setItem('patientId', patientId);
-      localStorage.removeItem('transactionId');
-      localStorage.setItem('paymentStatus', 'Awaiting Payment');
-      localStorage.setItem('paymentDone', 'false');
-      showToast('Appointment Registered Successfully');
-      showGlobalLoader('Processing...', 'Please wait...');
-      window.setTimeout(() => {
-        window.location.href = "payment.html";
-      }, 900);
+      if (submit.disabled || !validateOpForm(form)) return;
+      submit.disabled = true;
+      const fields = new FormData(form);
+      const patient = Object.fromEntries(['name','contact','email','gender','address']
+        .map(key => [key, fields.get(key).trim()]));
+      try {
+        const {appointment} = await api('appointments/', {
+          facility: hospital.key, diagnosis_id: diag.id, patient,
+          department: getDepartmentText(), doctor_name: fields.get('doctor'),
+          appointment_date: fields.get('date'), appointment_time: fields.get('time')
+        });
+        location.href = 'payment.html?appointment=' + appointment.id;
+      } catch (error) {
+        submit.disabled = false;
+        visitError(error);
+      }
     });
   </script>
 

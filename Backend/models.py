@@ -195,6 +195,7 @@ class Appointment(db.Model):
             'id': self.id,
             'user_id': self.user_id,
             'hospital_id': self.hospital_id,
+            'registration': self.registration.to_dict() if self.registration else None,
             'hospital_name': self.hospital.name if self.hospital else None,
             'appointment_date': self.appointment_date.isoformat(),
             'appointment_time': self.appointment_time.isoformat(),
@@ -246,3 +247,26 @@ class Payment(db.Model):
         }
 
 
+class OPRegistration(db.Model):
+    __tablename__ = 'op_registrations'
+    appointment_id = db.Column(db.Integer, db.ForeignKey('appointments.id'), primary_key=True)
+    appointment = db.relationship(Appointment, backref=db.backref('registration', uselist=False))
+    diagnosis_id = db.Column(db.Integer, db.ForeignKey('diagnoses.id'), nullable=False)
+    diagnosis = db.relationship(Diagnosis)
+    patient = db.Column(db.JSON, nullable=False)
+    fee = db.Column(db.Integer, nullable=False)
+    payment_id = db.Column(db.Integer, db.ForeignKey('payments.id'), unique=True)
+    payment = db.relationship(Payment, backref=db.backref('registration', uselist=False))
+    scan_code = db.Column(db.String(6))
+    scan_expires = db.Column(db.DateTime)
+    paid_at = db.Column(db.DateTime)
+
+    def to_dict(self):
+        return {
+            'patient': self.patient,
+            'fee': self.fee,
+            'location': self.appointment.hospital.address,
+            'diagnosis': self.diagnosis.to_dict(),
+            'payment_id': self.payment_id,
+            'paid_at': self.paid_at.isoformat() + 'Z' if self.paid_at else None,
+        }

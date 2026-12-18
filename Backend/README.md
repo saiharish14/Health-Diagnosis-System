@@ -2,6 +2,44 @@
 
 A comprehensive Flask-based backend API for a health diagnosis system with machine learning capabilities, user authentication, hospital management, appointment booking, and payment processing.
 
+## Browser workflow and tests
+
+Start Flask with `python app.py` from Backend, then visit [Diagnosis](http://127.0.0.1:5000/diagnosis).
+Create a test account or sign in. The browser uses an HttpOnly JWT cookie and sends
+the CSRF value in the X-CSRF-TOKEN header for writes. API clients can also use Bearer tokens.
+Use the same hostname across pages. The model uses synthetic data. Use sample details only.
+
+The directory at `GET /api/hospitals/directory` supplies facility keys and demo fees.
+Entries without a fee use Rs. 400. The OP form posts the facility key, diagnosis ID, patient and
+slot details to `POST /api/appointments/`. The server creates an appointment and a linked
+OP registration. SQLite stores the visit and the simulation state.
+
+Opening the payment page creates or resumes a pending UPI simulation using
+`POST /api/payments/`. The scan and verify actions use `POST /api/payments/<id>/scan`
+and `POST /api/payments/<id>/verify`. Codes expire after five minutes. The demo displays
+its own code and does not contact any payment provider. Receipts use the signed-in
+account's completed payments. Previous local-only records are not imported.
+
+Run the following commands from Backend with the application's Python environment active.
+The browser test uses Edge on Windows. On other systems install Chromium with
+`python -m playwright install chromium`. The PDF download requires access to the jsPDF CDN.
+
+```sh
+python -m pip install playwright
+python test_workflow.py
+python test_browser.py
+```
+
+Both tests use in-memory SQLite. The browser test launches its own temporary Flask server.
+
+To watch the test in a visible Edge window from PowerShell, run the following from Backend.
+This mode saves the synthetic receipt in `test-output/demo-receipt.pdf`.
+
+```powershell
+$env:SHOW_BROWSER = "1"
+python test_browser.py
+```
+
 ## Features
 
 - **User Authentication**: JWT-based authentication with user registration, login, and profile management

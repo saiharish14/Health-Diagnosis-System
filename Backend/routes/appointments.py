@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity  # pyright: ignore[reportMissingImports]
-from models import db, User, Hospital, Appointment
+from models import db, User, Hospital, Appointment, OPRegistration, Diagnosis
+from routes.hospitals import facilities
 from datetime import datetime, date, time
 import re
 
@@ -15,16 +16,43 @@ def create_appointment():
         data = request.get_json()
         
         # Validate required fields
-        required_fields = ['hospital_id', 'appointment_date', 'appointment_time', 'department']
+        required_fields = ['appointment_date', 'appointment_time', 'department']
         for field in required_fields:
             if not data.get(field):
                 return jsonify({'error': f'{field} is required'}), 400
         
-        # Validate hospital exists
-        hospital = Hospital.query.filter_by(id=data['hospital_id'], is_active=True).first()
-        if not hospital:
-            return jsonify({'error': 'Hospital not found'}), 404
-        
+        registration = None
+        if 'facility' in data:
+            selection = facilities.get(data['facility'])
+            if not selection:
+                return jsonify(error='Unknown facility'), 404
+            district, entry = selection
+            diagnosis = Diagnosis.query.filter_by(id=data.get('diagnosis_id'), user_id=user_id).first()
+            if not diagnosis:
+                return jsonify(error='Diagnosis not found'), 404
+            patient = data.get('patient')
+            fields = ('name', 'gender', 'email', 'contact', 'address')
+            if not isinstance(patient, dict) or not all(
+                isinstance(patient.get(k), str) and patient[k].strip() for k in fields
+            ) or not re.fullmatch(r'[6-9][0-9]{9}', patient['contact']):
+                return jsonify(error='Please check your patient and contact details.'), 400
+            hospital = Hospital.query.filter_by(name=entry['name'], address=entry['location']).first()
+            if not hospital:
+                hospital = Hospital(name=entry['name'], address=entry['location'], city=district,
+                                    state='Andhra Pradesh', pincode='', type=entry['type'],
+                                    emergency_services=entry.get('emergency'), opd_timings=entry.get('opd'),
+                                    website=entry.get('website'))
+                hospital.set_specializations(entry['specializations'])
+                db.session.add(hospital)
+            elif not hospital.is_active:
+                return jsonify(error='Facility unavailable'), 409
+            registration = OPRegistration(diagnosis=diagnosis, fee=entry['opCost'],
+                                          patient={k: patient[k].strip() for k in fields})
+        else:
+            hospital = Hospital.query.filter_by(id=data.get('hospital_id'), is_active=True).first()
+            if not hospital:
+                return jsonify(error='Hospital not found'), 404
+
         # Parse and validate date
         try:
             appointment_date = datetime.strptime(data['appointment_date'], '%Y-%m-%d').date()
@@ -46,8 +74,7 @@ def create_appointment():
             user_id=user_id,
             appointment_date=appointment_date,
             appointment_time=appointment_time,
-            status='scheduled'
-        ).first()
+        ).filter(Appointment.status != 'cancelled').first()
         
         if existing_appointment:
             return jsonify({'error': 'You already have an appointment at this time'}), 409
@@ -55,7 +82,8 @@ def create_appointment():
         # Create appointment
         appointment = Appointment(
             user_id=user_id,
-            hospital_id=data['hospital_id'],
+            hospital=hospital,
+            registration=registration,
             appointment_date=appointment_date,
             appointment_time=appointment_time,
             department=data['department'],
@@ -99,6 +127,9 @@ def get_appointments():
         if status:
             query = query.filter_by(status=status)
         
+        if request.args.get('visits') == '1':
+            query = query.filter(Appointment.registration.has()).order_by(Appointment.created_at.desc())
+
         # Execute query with pagination
         appointments = query.order_by(Appointment.appointment_date.desc(), 
                                     Appointment.appointment_time.desc())\
@@ -158,6 +189,8 @@ def update_appointment(appointment_id):
         if appointment.status in ['completed', 'cancelled']:
             return jsonify({'error': 'Cannot modify completed or cancelled appointment'}), 400
         
+        if appointment.registration and appointment.registration.paid_at:
+            return jsonify(error='Cannot edit a paid visit.'), 409
         # Update allowed fields
         if 'appointment_date' in data:
             try:
@@ -213,7 +246,12 @@ def cancel_appointment(appointment_id):
         if appointment.status == 'completed':
             return jsonify({'error': 'Cannot cancel completed appointment'}), 400
         
-        # Update appointment status
+        visit = appointment.registration
+        if visit and visit.paid_at:
+            return jsonify(error='This visit has already been paid.'), 409
+        if visit and visit.payment:
+            visit.payment.payment_status = 'cancelled'
+            visit.scan_code = visit.scan_expires = None
         appointment.status = 'cancelled'
         if data and data.get('notes'):
             appointment.notes = data['notes']
@@ -244,6 +282,8 @@ def confirm_appointment(appointment_id):
             return jsonify({'error': 'Appointment not found'}), 404
         
         # Check if appointment can be confirmed
+        if appointment.registration and not appointment.registration.paid_at:
+            return jsonify(error='Complete payment before confirming this visit.'), 409
         if appointment.status != 'scheduled':
             return jsonify({'error': 'Only scheduled appointments can be confirmed'}), 400
         

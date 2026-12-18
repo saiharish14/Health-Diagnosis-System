@@ -8,6 +8,8 @@ import joblib
 import os
 from datetime import datetime
 
+MODEL_PATH = os.path.join(os.path.dirname(__file__), 'models', 'health_diagnosis_model.pkl')
+
 class HealthDiagnosisModel:
     """Machine Learning model for health diagnosis prediction"""
     
@@ -172,8 +174,11 @@ class HealthDiagnosisModel:
         print(f"Model trained successfully!")
         print(f"Accuracy: {accuracy:.3f}")
         print("\nClassification Report:")
-        print(classification_report(y_test, y_pred, 
-                                  target_names=list(self.disease_mapping.values())))
+        labels = self.model.classes_
+        print(classification_report(
+            y_test, y_pred, labels=labels, zero_division=0,
+            target_names=[self.disease_mapping[label] for label in labels]
+        ))
         
         return accuracy
     
@@ -210,12 +215,12 @@ class HealthDiagnosisModel:
             'confidence_score': float(confidence),
             'severity_level': severity,
             'all_probabilities': {
-                self.disease_mapping[i]: float(prob) 
-                for i, prob in enumerate(probabilities)
+                self.disease_mapping[label]: float(prob)
+                for label, prob in zip(self.model.classes_, probabilities)
             }
         }
     
-    def save_model(self, filepath='models/health_diagnosis_model.pkl'):
+    def save_model(self, filepath=MODEL_PATH):
         """Save trained model to file"""
         if self.model is None:
             raise ValueError("No model to save. Train model first.")
@@ -235,7 +240,7 @@ class HealthDiagnosisModel:
         joblib.dump(model_data, filepath)
         print(f"Model saved to {filepath}")
     
-    def load_model(self, filepath='models/health_diagnosis_model.pkl'):
+    def load_model(self, filepath=MODEL_PATH):
         """Load trained model from file"""
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Model file not found: {filepath}")
@@ -259,7 +264,7 @@ class HealthDiagnosisModel:
         return {
             "status": "Model loaded",
             "feature_count": len(self.feature_names) if self.feature_names else 0,
-            "disease_categories": len(self.disease_mapping),
+            "disease_categories": len(self.model.classes_),
             "model_type": type(self.model).__name__,
             "feature_names": self.feature_names,
             "disease_mapping": self.disease_mapping
