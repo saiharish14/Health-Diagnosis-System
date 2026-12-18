@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="heading row">
+  <div><span class="eyebrow">Patient account</span><h1>My profile</h1></div>
+  <button id="editProfile" disabled>Edit profile</button>
+</div>
+<div class="profile-grid">
+  <div class="stack">
+    <section class="card">
+      <div class="identity">
+        <span id="initials" aria-hidden="true"></span>
+        <div><h2 id="profileName">Loading…</h2><small id="patientNumber"></small></div>
+      </div>
+      <dl class="personal">
+        {% for key, label in [('email','Email'),('phone','Mobile'),('date_of_birth','Date of birth'),('gender','Gender'),('address','Address'),('created_at','Joined')] %}
+        <dt>{{ label }}</dt><dd id="value-{{ key }}">—</dd>
+        {% endfor %}
+      </dl>
+      <a href="/receipt">View receipts →</a>
+    </section>
+    <section class="card mint">
+      <h2>Health information</h2>
+      <p class="small">Self-reported details. These do not change the model’s predictions.</p>
+      {% for key, label in [('conditions','Health conditions'),('allergies','Allergies'),('medications','Current medications')] %}
+      <div class="health-item"><strong>{{ label }}</strong><p id="value-{{ key }}">—</p></div>
+      {% endfor %}
+    </section>
+  </div>
+  <div class="stack">
+    <section class="card">
+      <div class="row"><h2>Latest measurements</h2><a href="/diagnosis">New check →</a></div>
+      <p id="measuredAt" class="small"></p>
+      <div id="measurements"></div>
+    </section>
+    <section class="card"><div class="row"><h2>Previous reports</h2><a href="/results">All results →</a></div><div id="checks"></div></section>
+    <section class="card"><div class="row"><h2>Visits and payments</h2><a href="/appointments">All visits →</a></div><div id="visits"></div></section>
+  </div>
+</div>
+<dialog id="profileDialog" aria-labelledby="editorTitle">
+  <form id="profileEditor" method="post">
+    <div class="row"><h2 id="editorTitle">Edit profile</h2><button type="button" class="quiet" id="cancelEdit">Cancel</button></div>
+    <p class="small">Demo account. Use sample details only. Email is your sign-in ID and cannot be changed here.</p>
+    <div class="fields">
+      <label>First name<input name="first_name" maxlength="50" required></label>
+      <label>Last name<input name="last_name" maxlength="50" required></label>
+      <label>Mobile number<input name="phone" type="tel" maxlength="20"></label>
+      <label>Date of birth<input type="date" name="date_of_birth"></label>
+      <label>Gender<input name="gender" maxlength="10"></label>
+      <label>Address<input name="address" maxlength="500"></label>
+      {% for key, label in [('conditions','Health conditions'),('allergies','Allergies'),('medications','Current medications')] %}
+      <label class="full">{{ label }}<textarea name="{{ key }}" rows="2" maxlength="500"></textarea></label>
+      {% endfor %}
+    </div>
+    <div id="profileError" role="alert"></div>
+    <button class="wide" type="submit">Save changes</button>
+  </form>
+</dialog>
+<p role="status" id="saved"></p>
+{% endblock %}
+{% block scripts %}<script src="/js/profile.js"></script>{% endblock %}

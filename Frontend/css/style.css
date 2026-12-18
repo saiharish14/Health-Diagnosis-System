@@ -187,3 +187,22 @@ nav{order:3;flex-basis:100%;overflow:auto;gap:20px}
   #diagnosisForm .range-panel{grid-row:2}
   #diagnosisForm .urgent{grid-row:auto}
 }
+
+.profile-link[aria-current]{text-decoration:underline;text-underline-offset:6px}
+.profile-grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.65fr);gap:22px;align-items:start}
+.identity{display:flex;align-items:center;gap:16px}
+#initials{background:var(--green);color:white;border-radius:50%;display:grid;place-items:center;flex:none;width:58px;height:58px;font-size:21px;font-weight:700}
+.personal{grid-template-columns:auto minmax(0,1fr);font-size:15px}
+.personal dt{color:var(--muted)}
+.personal dd,.health-item p{white-space:pre-wrap}
+.health-item{border-top:1px solid #bbdacf;margin-top:14px;padding-top:13px}
+.health-item p{margin:3px 0 0}
+#measurements{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.metric{padding:14px;background:var(--pale);border-radius:12px}
+.metric strong{display:block;margin-top:5px}
+#profileDialog{color:var(--ink);padding:clamp(18px,4vw,36px);border:none;border-radius:20px;width:min(94%,650px);max-height:90dvh}
+#profileDialog::backdrop{background:#0c343daa}
+#saved:not(:empty){position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px 20px;background:var(--green);color:white;border-radius:12px;pointer-events:none;animation:hideSaved .3s 3s forwards}
+@keyframes hideSaved{to{opacity:0}}
+@media(max-width:1000px){.profile-grid{grid-template-columns:1fr}.brand img{width:30px}}
+@media(max-width:590px){#measurements{grid-template-columns:1fr}.metric{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}.top:has(.profile-link) .brand{font-size:15px}.profile-link{font-size:14px}}

@@ -15,7 +15,7 @@ class WorkflowTest(unittest.TestCase):
         self.client = app.test_client()
 
     def test_patient_workflow(self):
-        for page in ('/diagnosis','/appointments','/dashboard','/results','/op_registration','/payment','/receipt'):
+        for page in ('/profile','/diagnosis','/appointments','/dashboard','/results','/op_registration','/payment','/receipt'):
             response = self.client.get(page)
             self.assertEqual(response.status_code, 302)
             self.assertIn('/login?', response.location)
@@ -69,6 +69,10 @@ class WorkflowTest(unittest.TestCase):
         other = owner.application.test_client()
         register(owner, 'owner@example.invalid')
         register(other, 'other@example.invalid')
+        self.assertEqual(owner.put('/api/auth/profile', json={'phone': 'invalid'}).status_code, 400)
+        self.assertEqual(owner.put('/api/auth/profile', json={'conditions': 'Test only'}).status_code, 200)
+        self.assertEqual(owner.get('/api/auth/profile').json['health']['conditions'], 'Test only')
+        self.assertEqual(other.get('/api/auth/profile').json['health'], {})
         result = owner.post('/api/diagnosis/predict', json=dict(
             age=30, bp=115, sugar=90, cholesterol=180)).json
         facility = owner.get('/api/hospitals/directory').json['Guntur'][0]

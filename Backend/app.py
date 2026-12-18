@@ -85,7 +85,7 @@ def create_app(config_name='default'):
         return jsonify({'error': 'Authorization token is required'}), 401
     
     # Both the original .html URLs and short URLs use the same templates.
-    pages = ('index', 'about', 'login', 'register', 'dashboard', 'diagnosis',
+    pages = ('index', 'about', 'login', 'register', 'profile', 'dashboard', 'diagnosis',
              'results', 'hospitals', 'appointments', 'op_registration', 'payment', 'receipt')
     public = {'index', 'about', 'hospitals', 'login', 'register'}
 
@@ -106,11 +106,22 @@ def create_app(config_name='default'):
             app.add_url_rule(path, name, page_view, defaults={'page': name})
     app.add_url_rule('/', 'home', page_view, defaults={'page': 'index'})
 
+    @app.get('/favicon.ico')
+    def favicon():
+        return app.send_static_file('images/favicon.svg')
+
+    @app.after_request
+    def cache_policy(response):
+        if response.mimetype == 'text/html' or request.path.startswith('/api/'):
+            response.headers['Cache-Control'] = 'private, no-store'
+        return response
+
     # API health check
     @app.route("/api/health")
     def health_check():
         return jsonify({
             'status': 'healthy',
+            'revision': os.getenv('RENDER_GIT_COMMIT', 'local'),
             'message': 'Health Diagnosis System API is running'
         })
     
@@ -159,11 +170,13 @@ def create_app(config_name='default'):
     
     return app
 
-# Create app instance
-app = create_app()
+# Gunicorn imports app:app without executing main().
+on_render = os.getenv('RENDER') == 'true' or bool(os.getenv('RENDER_GIT_COMMIT'))
+app = create_app('production' if on_render else 'default')
 
-def main():
-    with app.app_context():
+
+def initialize_database(application):
+    with application.app_context():
         # Create database tables
         db.create_all()
         from utils.upgrade_visits import allow_direct_booking
@@ -173,8 +186,16 @@ def main():
         from utils.seed_data import seed_database
         seed_database()
         
+if on_render:
+    initialize_database(app)
+
+
+def main():
+    if not on_render:
+        initialize_database(app)
     print("Starting Flask development server...")
-    app.run(debug=False, host='127.0.0.1', port=5000, use_reloader=False)
+    app.run(debug=False, host='0.0.0.0' if on_render else '127.0.0.1',
+            port=int(os.getenv('PORT', '5000')) if on_render else 5000, use_reloader=False)
 
 if __name__ == "__main__":
     main()

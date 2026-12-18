@@ -63,8 +63,26 @@ async function records(kind, page = 1) {
   const checks = kind === 'checks';
   const container = byId(kind);
   const endpoint = checks ? 'diagnosis/history?' : 'appointments/?visits=1&';
-  const data = await api(endpoint + 'per_page=' + (overview ? 3 : 10) + '&page=' + page);
+  const data = await api(endpoint + 'per_page=' + (overview || byId('measurements') ? 3 : 10) + '&page=' + page);
   const items = checks ? data.diagnoses : data.appointments;
+  if (checks && page === 1 && byId('measurements')) {
+    const last = items[0];
+    byId('measuredAt').textContent = last ? 'Reported on ' + dateLabel(last.created_at) :
+      'Complete a health check to see your latest readings.';
+    if (last) {
+      const values = {
+        'Blood pressure': last.blood_pressure + '/' + (last.diastolic ?? '—') + ' mmHg',
+        'Blood sugar': last.blood_sugar + ' mg/dL',
+        'Total cholesterol': last.cholesterol + ' mg/dL'
+      };
+      for (const [label,value] of Object.entries(values)) {
+        const tile = part('div', '', 'metric');
+        tile.append(part('small',label), part('strong',value));
+        byId('measurements').append(tile);
+      }
+      byId('measuredAt').append(' · ', action('Read ranges', '/results?id=' + last.id));
+    }
+  }
   if (!items.length) {
     container.append(part('p', checks ? 'No health checks saved yet.' : 'No outpatient visits yet.'),
       action(checks ? 'Start a check →' : 'Find a hospital →', checks ? '/diagnosis' : '/hospitals'));

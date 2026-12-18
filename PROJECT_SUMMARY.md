@@ -45,7 +45,7 @@ The following tables cover the source files and assets. Each filename opens the 
 | [ml\_model.py](Backend/ml_model.py) | Generates 1,000 synthetic training records, scales features, trains and evaluates a random forest, predicts outcomes and saves or loads model state. |
 | [hospital_directory.json](Backend/hospital_directory.json) | Outpatient facilities and available demo fees by district. |
 | [utils/upgrade_visits.py](Backend/utils/upgrade_visits.py) | Backs up and upgrades the existing SQLite visit schema. |
-| [models.py](Backend/models.py) | Defines User, Diagnosis, ReadingContext, Hospital, Appointment, OPRegistration and Payment tables, password helpers and JSON serialization. |
+| [models.py](Backend/models.py) | Defines User, HealthProfile, Diagnosis, ReadingContext, Hospital, Appointment, OPRegistration and Payment tables, password helpers and JSON serialization. |
 | [quick\_test.py](Backend/quick_test.py) | Checks the running server's health, home and hospital pages. |
 | [requirements.txt](Backend/requirements.txt) | Pins the 14 direct Python requirements listed above. |
 | [reset\_database.py](Backend/reset_database.py) | Rebuilds and reseeds the database. Running this can erase existing records. |
@@ -71,6 +71,9 @@ The following tables cover the source files and assets. Each filename opens the 
 | --- | --- |
 | [base.html](Frontend/base.html) | Shared page layout, navigation and account actions. |
 | [shortcuts.html](Frontend/shortcuts.html) | Shortcuts shared by the homepage and dashboard. |
+| [profile.html](Frontend/profile.html) | Signed-in profile, self-reported health information, reports and visits. |
+| [js/profile.js](Frontend/js/profile.js) | Displays and updates personal and health details. |
+| [images/favicon.svg](Frontend/images/favicon.svg) | Shared tab and header icon. |
 | [login.html](Frontend/login.html) | Sign-in page. |
 | [register.html](Frontend/register.html) | Account creation form. |
 | [dashboard.html](Frontend/dashboard.html) | Recent checks and visits. |

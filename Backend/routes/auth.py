@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import set_access_cookies, unset_jwt_cookies, create_access_token, jwt_required, get_jwt_identity
-from models import db, User
+from models import db, User, HealthProfile
 from datetime import datetime
 import re
 
@@ -107,65 +107,54 @@ def login():
     except Exception as e:
         return jsonify({'error': f'Login failed: {str(e)}'}), 500
 
-@auth_bp.route('/profile', methods=['GET'])
+@auth_bp.route('/profile', methods=['GET', 'PUT'])
 @jwt_required()
-def get_profile():
-    """Get current user profile"""
-    try:
-        user_id = get_jwt_identity()
-        user = User.query.get(user_id)
-        
-        if not user:
-            return jsonify({'error': 'User not found'}), 404
-        
-        return jsonify({
-            'user': user.to_dict()
-        }), 200
-        
-    except Exception as e:
-        return jsonify({'error': f'Failed to get profile: {str(e)}'}), 500
+def profile():
+    """Read or edit only the currently authenticated patient's profile."""
+    user = db.session.get(User, int(get_jwt_identity()))
+    if not user or not user.is_active:
+        return jsonify(error='Account unavailable.'), 404
 
-@auth_bp.route('/profile', methods=['PUT'])
-@jwt_required()
-def update_profile():
-    """Update user profile"""
-    try:
-        user_id = get_jwt_identity()
-        user = User.query.get(user_id)
-        
-        if not user:
-            return jsonify({'error': 'User not found'}), 404
-        
+    if request.method == 'PUT':
         data = request.get_json()
-        
-        # Update allowed fields
-        if 'first_name' in data:
-            user.first_name = data['first_name']
-        if 'last_name' in data:
-            user.last_name = data['last_name']
-        if 'phone' in data:
-            user.phone = data['phone']
-        if 'date_of_birth' in data and data['date_of_birth']:
-            user.date_of_birth = datetime.strptime(data['date_of_birth'], '%Y-%m-%d').date()
-        if 'gender' in data:
-            user.gender = data['gender']
-        if 'address' in data:
-            user.address = data['address']
-        
-        user.updated_at = datetime.utcnow()
-        
+        if not isinstance(data, dict):
+            return jsonify(error='Invalid profile data.'), 400
+        limits = {'first_name': 50, 'last_name': 50, 'phone': 20, 'gender': 10,
+                  'address': 500, 'conditions': 500, 'medications': 500, 'allergies': 500}
+        changes = {}
+        for key, limit in limits.items():
+            if key not in data:
+                continue
+            value = data[key]
+            if not isinstance(value, str) or len(value.strip()) > limit:
+                return jsonify(error=f'Check {key.replace("_", " ")} (maximum {limit} characters).'), 400
+            value = value.strip()
+            if key in ('first_name', 'last_name') and not value:
+                return jsonify(error='Both names are required.'), 400
+            if key == 'phone' and value and not re.fullmatch(r'\+?[0-9]{7,15}', re.sub(r'[ ()-]', '', value)):
+                return jsonify(error='Enter a phone number with 7 to 15 digits.'), 400
+            changes[key] = value or None
+        if 'date_of_birth' in data:
+            try:
+                dob = datetime.strptime(data['date_of_birth'], '%Y-%m-%d').date() if data['date_of_birth'] else None
+            except (TypeError, ValueError):
+                return jsonify(error='Enter a valid birth date.'), 400
+            if dob and dob > datetime.now().date():
+                return jsonify(error='Birth date cannot be in the future.'), 400
+            changes['date_of_birth'] = dob
+
+        for key, value in changes.items():
+            if key in ('conditions', 'medications', 'allergies'):
+                if user.health_profile is None:
+                    user.health_profile = HealthProfile()
+                setattr(user.health_profile, key, value)
+            else:
+                setattr(user, key, value)
         db.session.commit()
-        
-        return jsonify({
-            'message': 'Profile updated successfully',
-            'user': user.to_dict()
-        }), 200
-        
-    except ValueError as e:
-        return jsonify({'error': f'Invalid date format: {str(e)}'}), 400
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'error': f'Profile update failed: {str(e)}'}), 500
+
+    return jsonify(user=user.to_dict(),
+                   health=user.health_profile.to_dict() if user.health_profile else {})
+
 
 @auth_bp.route('/change-password', methods=['PUT'])
 @jwt_required()

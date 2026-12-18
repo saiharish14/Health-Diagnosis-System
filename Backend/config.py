@@ -1,4 +1,5 @@
 import os
+import secrets
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -23,7 +24,11 @@ class DevelopmentConfig(Config):
 class ProductionConfig(Config):
     """Production configuration"""
     DEBUG = False
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///health_diagnosis_prod.db'
+    JWT_COOKIE_SECURE = True
+    SECRET_KEY = os.getenv('SECRET_KEY') or secrets.token_hex(32)
+    JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY') or secrets.token_hex(32)
+    # Retain the original SQLite location for existing demo deployments.
+    SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL') or 'sqlite:///health_diagnosis_dev.db'
 
 class TestingConfig(Config):
     """Testing configuration"""

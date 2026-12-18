@@ -51,6 +51,19 @@ class User(db.Model):
             'is_active': self.is_active
         }
 
+class HealthProfile(db.Model):
+    """Optional, patient-entered context. Never used as training or prediction input."""
+    __tablename__ = 'health_profiles'
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), primary_key=True)
+    user = db.relationship(User, backref=db.backref('health_profile', uselist=False, cascade='all, delete-orphan'))
+    conditions = db.Column(db.Text)
+    allergies = db.Column(db.Text)
+    medications = db.Column(db.Text)
+
+    def to_dict(self):
+        return {key: getattr(self, key) for key in ('conditions', 'allergies', 'medications')}
+
+
 class Diagnosis(db.Model):
     """Diagnosis model for storing diagnosis results"""
     __tablename__ = 'diagnoses'

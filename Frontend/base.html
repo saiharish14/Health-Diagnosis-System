@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}{% endblock %} · Health Diagnosis</title>
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="page-{{ page }}">
@@ -11,7 +12,7 @@
 <header class="site">
   <div class="wrap top">
     <a class="brand" href="{{ '/dashboard' if signed_in else '/' }}">
-      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="12" fill="#006b60"/><path d="M6 19h7l3-9 5 16 3-7h6" fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/></svg>
+      <img src="/images/favicon.svg" alt="" width="36" height="36">
       Health Diagnosis
     </a>
     <nav aria-label="Primary">
@@ -21,7 +22,7 @@
       {% endfor %}
     </nav>
     <div class="account">
-    {% if signed_in %}<button class="quiet" id="signOut">Sign out</button>
+    {% if signed_in %}<a class="profile-link" href="/profile" {% if page == "profile" %}aria-current="page"{% endif %}>Profile</a><button class="quiet" id="signOut">Sign out</button>
     {% else %}<a href="/login">Sign in</a><a href="/register" class="btn">Register</a>{% endif %}
     </div>
   </div>
