@@ -8,11 +8,21 @@ A Flask patient portal for exploring symptom checks, understanding measurement r
 
 ## Video walkthrough
 
-[![Patient dashboard. Open the 85-second demonstration video.](docs/portal-preview.jpg)](https://raw.githubusercontent.com/saiharish14/Health-Diagnosis-System/main/docs/Patient-Portal-Demo.mp4)
+[![Patient profile with measurements and report history. Open the demonstration video.](docs/portal-preview.jpg)](https://raw.githubusercontent.com/saiharish14/Health-Diagnosis-System/main/docs/Patient-Portal-Demo.mp4)
 
-[Open the MP4 in the repository](docs/Patient-Portal-Demo.mp4) · 1 min 25 sec · 1280 × 720 · Silent
+[Open the MP4 in the repository](docs/Patient-Portal-Demo.mp4) · 1 min 48 sec · 1280 × 720 · Silent
 
-The recording follows a sample patient from sign-in through the health check, report, hospital selection, booking, payment simulation and PDF receipt. The profile page and tab icon were added after this recording.
+This walkthrough follows a fictional patient in a visible Microsoft Edge session with an isolated test database.
+
+| Time | What you'll see |
+| --- | --- |
+| 0:03 | Sign in and open the dashboard |
+| 0:10 | Enter measurements, check live ranges and select symptoms |
+| 0:28 | Review the ML prediction, precautions and saved results |
+| 0:40 | Edit the patient profile, review health information and reopen a previous report |
+| 1:02 | Select a hospital and complete outpatient registration |
+| 1:18 | Verify a simulated UPI payment |
+| 1:29 | Open the confirmed visit from the profile and download the PDF receipt |
 
 ## What you can do
 
